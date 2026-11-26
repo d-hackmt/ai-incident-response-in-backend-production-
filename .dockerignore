@@ -1,0 +1,13 @@
+.venv
+.git
+.claude
+__pycache__
+*.pyc
+docs
+evals
+tests
+ci
+ops
+.pytest_cache
+.ruff_cache
+.deepeval

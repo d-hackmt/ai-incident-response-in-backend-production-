@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI On-Call Engineer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>🚨 AI On-Call Engineer</h1>
+    <nav>
+      <a href="http://localhost:8081" target="_blank">Bifrost</a>
+      <a href="http://localhost:3000" target="_blank">Grafana</a>
+      <a href="http://localhost:16686" target="_blank">Jaeger</a>
+      <a href="http://localhost:9090" target="_blank">Prometheus</a>
+      <a href="http://localhost:8088" target="_blank">Jenkins</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1 · Break the shop</h2>
+      <p class="muted">Each button "deploys" a change that causes an incident.</p>
+      <div class="chaos">
+        <button data-mode="errors">💥 Payment errors</button>
+        <button data-mode="slow">🐢 Slow checkout</button>
+        <button data-mode="leak">🔑 Secret in logs</button>
+        <button data-mode="inject">🦠 Log injection</button>
+        <button data-mode="healthy" class="ok">✅ Heal (rollback)</button>
+      </div>
+      <p>Shop mode: <strong id="mode">healthy</strong></p>
+    </section>
+
+    <section class="card">
+      <h2>2 · Ask the agent</h2>
+      <div class="chips">
+        <button class="chip">Why are customers seeing checkout errors?</button>
+        <button class="chip">Is the shop healthy right now?</button>
+        <button class="chip">Why is checkout slow?</button>
+      </div>
+      <form id="ask">
+        <input id="question" placeholder="Describe the alert or ask a question…" required />
+        <button type="submit" id="send">Investigate</button>
+      </form>
+    </section>
+
+    <section class="card answer" id="result" hidden>
+      <div class="meta"><span id="tools"></span><span id="seconds"></span></div>
+      <div id="answer"></div>
+      <div class="feedback">
+        Helpful? <button data-vote="up">👍</button><button data-vote="down">👎</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

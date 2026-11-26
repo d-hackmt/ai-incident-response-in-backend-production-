@@ -1,0 +1,56 @@
+{
+  "$schema": "https://www.getbifrost.ai/schema",
+  "disable_onboarding": true,
+  "governance": {
+    "auth_config": {
+      "is_enabled": true,
+      "admin_username": "env.BIFROST_ADMIN_USER",
+      "admin_password": "env.BIFROST_ADMIN_PASSWORD"
+    }
+  },
+  "client": {
+    "enable_logging": true,
+    "enforce_auth_on_inference": false
+  },
+  "providers": {
+    "ollama": {
+      "keys": [
+        {
+          "name": "host-ollama",
+          "value": "",
+          "models": ["*"],
+          "weight": 1.0,
+          "ollama_key_config": { "url": "http://host.docker.internal:11434" }
+        }
+      ],
+      "network_config": { "default_request_timeout_in_seconds": 180, "allow_private_network": true }
+    }
+  },
+  "config_store": { "enabled": true, "type": "sqlite", "config": { "path": "/app/state/config.db" } },
+  "logs_store": { "enabled": true, "type": "sqlite", "config": { "path": "/app/state/logs.db" } },
+  "vector_store": { "enabled": true, "type": "redis", "config": { "addr": "redis:6379" } },
+  "plugins": [
+    {
+      "enabled": true,
+      "name": "otel",
+      "config": {
+        "service_name": "bifrost",
+        "collector_url": "http://jaeger:4318/v1/traces",
+        "trace_type": "genai_extension",
+        "protocol": "http"
+      }
+    },
+    {
+      "enabled": true,
+      "name": "semantic_cache",
+      "config": {
+        "provider": "ollama",
+        "embedding_model": "nomic-embed-text",
+        "dimension": 768,
+        "threshold": 0.95,
+        "ttl": "5m",
+        "cache_tool_call_responses": true
+      }
+    }
+  ]
+}

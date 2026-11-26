@@ -1,0 +1,100 @@
+﻿# AI On-Call Engineer — full stack. `docker compose up -d --build`
+# Ops configs are baked into images (dockerfile_inline) so Jenkins can deploy via the Docker socket.
+name: aioncall
+
+x-python: &python
+  image: aioncall-python:${IMAGE_TAG:-latest}
+  restart: unless-stopped
+
+services:
+  # ---------- the system we operate ----------
+  shop:
+    <<: *python
+    build: .            # builds the shared image once; mcp + agent reuse it
+    command: uvicorn shop.main:app --host 0.0.0.0 --port 8001
+    ports: ["8001:8001"]
+    healthcheck: &http-health
+      test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen(sys.argv[1])", "http://localhost:8001/health"]
+      interval: 10s
+      retries: 5
+
+  # ---------- the AI agent ----------
+  mcp:
+    <<: *python
+    pull_policy: never
+    command: python -m mcp_server.server
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+      SHOP_URL: http://shop:8001
+    depends_on: [shop, prometheus]
+
+  agent:
+    <<: *python
+    pull_policy: never
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports: ["8000:8000"]
+    environment:
+      LLM_BASE_URL: http://bifrost:8080/v1
+      LLM_MODEL: ${LLM_MODEL:-ollama/qwen2.5:7b-instruct}
+      LLM_FALLBACK: ${LLM_FALLBACK:-ollama/llama3.1:8b}
+      MCP_URL: http://mcp:8002/mcp
+      SHOP_URL: http://shop:8001
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen(sys.argv[1])", "http://localhost:8000/health"]
+    depends_on: [mcp, bifrost]
+
+  # ---------- LLM gateway (serving = Ollama on the host GPU) ----------
+  bifrost:
+    build:
+      context: ./ops/bifrost
+      dockerfile_inline: |
+        FROM maximhq/bifrost:latest
+        COPY config.json /app/data/config.json
+        USER root
+        RUN mkdir -p /app/state && chown 1000:0 /app/state
+        USER 1000
+    ports: ["8081:8080"]
+    environment:   # dashboard login (local demo creds; use a secret manager in prod)
+      BIFROST_ADMIN_USER: admin
+      BIFROST_ADMIN_PASSWORD: ${BIFROST_ADMIN_PASSWORD:-aioncall-demo}
+    volumes: ["bifrost-state:/app/state"]   # config.db + logs.db survive restarts
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [redis, jaeger]
+    restart: unless-stopped
+
+  redis:  # vector store for Bifrost's semantic cache
+    image: redis/redis-stack-server:latest
+    restart: unless-stopped
+
+  # ---------- observability ----------
+  jaeger:  # receives Bifrost's OpenTelemetry traces
+    image: jaegertracing/all-in-one:latest
+    ports: ["16686:16686"]
+    restart: unless-stopped
+
+  prometheus:
+    build:
+      context: ./ops/prometheus
+      dockerfile_inline: |
+        FROM prom/prometheus:latest
+        COPY prometheus.yml alerts.yml /etc/prometheus/
+    ports: ["9090:9090"]
+    restart: unless-stopped
+
+  grafana:
+    build:
+      context: ./ops/grafana
+      dockerfile_inline: |
+        FROM grafana/grafana:latest
+        COPY provisioning /etc/grafana/provisioning
+        COPY dashboards /var/lib/grafana/dashboards
+    ports: ["3000:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+volumes:
+  bifrost-state:

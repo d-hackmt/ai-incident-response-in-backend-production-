@@ -1,0 +1,51 @@
+:root {
+  --bg: #0f1419;
+  --card: #1a2129;
+  --text: #e6edf3;
+  --muted: #8b98a5;
+  --accent: #ff6b35;
+  --ok: #2ea043;
+  --border: #2d3640;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1rem 2rem; border-bottom: 1px solid var(--border);
+}
+header h1 { margin: 0; font-size: 1.3rem; }
+nav a { color: var(--muted); margin-left: 1.2rem; text-decoration: none; }
+nav a:hover { color: var(--accent); }
+
+main { max-width: 860px; margin: 2rem auto; display: grid; gap: 1.2rem; padding: 0 1rem; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem 1.5rem; }
+.card h2 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.muted { color: var(--muted); margin-top: 0; }
+
+button {
+  background: var(--border); color: var(--text); border: 1px solid transparent;
+  border-radius: 8px; padding: .55rem .9rem; cursor: pointer; font-size: .9rem;
+}
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: wait; }
+button.ok { background: var(--ok); }
+
+.chaos, .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .8rem; }
+.chip { background: transparent; border: 1px solid var(--border); border-radius: 999px; font-size: .82rem; }
+
+form { display: flex; gap: .5rem; }
+input {
+  flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: .6rem .8rem; font-size: .95rem;
+}
+#send { background: var(--accent); }
+
+.answer #answer { line-height: 1.6; white-space: pre-wrap; }
+.meta { display: flex; justify-content: space-between; color: var(--muted); font-size: .82rem; margin-bottom: .6rem; }
+.tool { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: .1rem .45rem; margin-right: .3rem; }
+.feedback { margin-top: 1rem; color: var(--muted); }
+.feedback button { background: transparent; }
+.error { color: #ff7b72; }

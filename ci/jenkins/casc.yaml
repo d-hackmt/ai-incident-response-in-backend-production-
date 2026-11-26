@@ -1,0 +1,23 @@
+# Jenkins Configuration as Code: admin user + one pipeline job that polls the local git repo.
+jenkins:
+  systemMessage: "AIOps Capstone CI/CD"
+  numExecutors: 1
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: admin
+  authorizationStrategy: loggedInUsersCanDoAnything
+
+jobs:
+  - script: >
+      pipelineJob('aioncall') {
+        triggers { scm('* * * * *') }   // new commit -> pipeline runs within a minute
+        definition {
+          cpsScm {
+            scm { git { remote { url('file:///repo') }; branch('*/master') } }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }

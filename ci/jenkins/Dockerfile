@@ -4,6 +4,7 @@ FROM jenkins/jenkins:lts-jdk21
 USER root
 COPY --from=docker:cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker/compose-bin:latest /docker-compose /usr/libexec/docker/cli-plugins/docker-compose
+COPY --from=docker/buildx-bin:latest /buildx /usr/libexec/docker/cli-plugins/docker-buildx
 COPY --from=ghcr.io/astral-sh/uv:0.8 /uv /usr/local/bin/uv
 
 RUN jenkins-plugin-cli --plugins workflow-aggregator git configuration-as-code job-dsl

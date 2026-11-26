@@ -1,13 +1,13 @@
-# Jenkins with Docker CLI + Compose + uv, configured fully as code (no setup wizard).
+# Jenkins with Docker CLI + Compose + Buildx + uv, configured fully as code (no setup wizard).
 FROM jenkins/jenkins:lts-jdk21
 
 USER root
+RUN jenkins-plugin-cli --plugins workflow-aggregator git configuration-as-code job-dsl
+
 COPY --from=docker:cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker/compose-bin:latest /docker-compose /usr/libexec/docker/cli-plugins/docker-compose
 COPY --from=docker/buildx-bin:latest /buildx /usr/libexec/docker/cli-plugins/docker-buildx
 COPY --from=ghcr.io/astral-sh/uv:0.8 /uv /usr/local/bin/uv
-
-RUN jenkins-plugin-cli --plugins workflow-aggregator git configuration-as-code job-dsl
 COPY casc.yaml /usr/share/jenkins/ref/casc.yaml
 
 ENV CASC_JENKINS_CONFIG=/usr/share/jenkins/ref/casc.yaml \

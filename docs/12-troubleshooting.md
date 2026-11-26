@@ -8,7 +8,10 @@
 | Prometheus target `bifrost` DOWN (401) | `/metrics` is behind dashboard auth | `basic_auth` in `prometheus.yml` |
 | First answer takes 30+ s | Ollama loading the model into GPU | Warm up with one question; normal after |
 | Agent answer has no numbers | Prometheus has < 1 min of data after a chaos switch | Wait ~20 s after breaking the shop |
-| `failed to solve … uv sync` while building | Several services building the same image in parallel | Only `shop` has `build:` (already fixed) |
+| `failed to solve … uv sync` / `dns error` while building | Flaky DNS to PyPI/Docker Hub, or parallel builds of one image | Retry; only `mcp` has `build:` (agent reuses the image) |
+| Agent: `no container for service` | ChaiCart stack not running | `docker compose -f shop/docker-compose.yml up -d` |
+| Alerts never fire | Prometheus can't reach the shop on the host | Check target `shop` at http://localhost:9090/targets |
+| Agent misses a config change | Startup log line not in view | `container_logs` returns startup + recent lines; check `shop/config.env` |
 | Jenkins build can't reach `host.docker.internal` | Linux host without Docker Desktop | `extra_hosts: host-gateway` (already set) |
 | Config change in `ops/bifrost/config.json` ignored | Config DB in the volume keeps old values | `docker compose down -v` then up |
 

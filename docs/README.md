@@ -4,7 +4,7 @@ Read in order. Each file = one topic of the capstone (and one segment of the rec
 
 | # | File | What it explains |
 |---|---|---|
-| 01 | [01-architecture.md](01-architecture.md) | The big picture: every service, every port, how a request flows |
+| 01 | [01-architecture.md](01-architecture.md) | ChaiCart vs. the On-Call platform, every service, one incident end to end |
 | 02 | [02-setup.md](02-setup.md) | Install prerequisites, create the uv venv, start the stack |
 | 03 | [03-docker.md](03-docker.md) | One image for 3 services, configs baked into images, compose layout |
 | 04 | [04-agent-langgraph.md](04-agent-langgraph.md) | The LangGraph graph: nodes, edges, why guardrails are nodes |
@@ -16,6 +16,7 @@ Read in order. Each file = one topic of the capstone (and one segment of the rec
 | 10 | [10-cicd-jenkins.md](10-cicd-jenkins.md) | Jenkins as code: test → build → deploy → eval gate → rollback |
 | 11 | [11-demo-script.md](11-demo-script.md) | Step-by-step recording script for the capstone video |
 | 12 | [12-troubleshooting.md](12-troubleshooting.md) | Common failures and fixes |
+| 📝 | [assignment-auto-investigate.md](assignment-auto-investigate.md) | Student assignment: Alertmanager → agent investigates with zero clicks |
 
 ## Syllabus mapping
 

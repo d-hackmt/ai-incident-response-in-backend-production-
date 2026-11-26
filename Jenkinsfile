@@ -21,6 +21,9 @@ pipeline {
     stage('Build images') {
       steps { sh 'docker compose build' }
     }
+    stage('Ensure ChaiCart is running') {
+      steps { sh 'docker compose -f shop/docker-compose.yml up -d --build --wait' }
+    }
     stage('Deploy') {
       steps { sh 'docker compose up -d --wait --wait-timeout 180' }
     }

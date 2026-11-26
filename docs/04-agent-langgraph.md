@@ -30,9 +30,12 @@ reducer updates a message with the same id instead of appending).
 
 ## The LLM client
 ```python
-ChatOpenAI(base_url=".../v1", model="ollama/qwen2.5:7b-instruct",
-           extra_body={"fallbacks": ["ollama/llama3.1:8b"]},
-           default_headers={"x-bf-cache-key": "oncall-agent"})
+ChatOpenAI(
+    base_url=".../v1",
+    model="ollama/qwen2.5:7b-instruct",
+    extra_body={"fallbacks": ["ollama/llama3.1:8b"]},
+    default_headers={"x-bf-cache-key": "oncall-agent"},
+)
 ```
 The app only speaks the OpenAI API to Bifrost. Switching to a hosted model is a config change
 (`LLM_MODEL=openai/gpt-4o-mini`), not a code change.

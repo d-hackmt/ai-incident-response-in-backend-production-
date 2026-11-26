@@ -7,26 +7,16 @@ x-python: &python
   restart: unless-stopped
 
 services:
-  # ---------- the system we operate ----------
-  shop:
-    <<: *python
-    build: .            # builds the shared image once; mcp + agent reuse it
-    command: uvicorn shop.main:app --host 0.0.0.0 --port 8001
-    ports: ["8001:8001"]
-    healthcheck: &http-health
-      test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen(sys.argv[1])", "http://localhost:8001/health"]
-      interval: 10s
-      retries: 5
-
-  # ---------- the AI agent ----------
+  # ---------- the AI agent (watches the separate ChaiCart stack in shop/) ----------
   mcp:
     <<: *python
-    pull_policy: never
+    build: .            # builds the shared image once; agent reuses it
     command: python -m mcp_server.server
+    user: root          # needs the Docker socket; tools only make read-only GET calls
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
     environment:
       PROMETHEUS_URL: http://prometheus:9090
-      SHOP_URL: http://shop:8001
-    depends_on: [shop, prometheus]
+    depends_on: [prometheus]
 
   agent:
     <<: *python
@@ -38,10 +28,11 @@ services:
       LLM_MODEL: ${LLM_MODEL:-ollama/qwen2.5:7b-instruct}
       LLM_FALLBACK: ${LLM_FALLBACK:-ollama/llama3.1:8b}
       MCP_URL: http://mcp:8002/mcp
-      SHOP_URL: http://shop:8001
+      PROMETHEUS_URL: http://prometheus:9090
     healthcheck:
-      <<: *http-health
-      test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen(sys.argv[1])", "http://localhost:8000/health"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 5
     depends_on: [mcp, bifrost]
 
   # ---------- LLM gateway (serving = Ollama on the host GPU) ----------
@@ -80,6 +71,7 @@ services:
         FROM prom/prometheus:latest
         COPY prometheus.yml alerts.yml /etc/prometheus/
     ports: ["9090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]   # reaches the shop on the host
     restart: unless-stopped
 
   grafana:

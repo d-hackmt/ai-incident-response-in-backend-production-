@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChaiCart · Hot chai & snacks in 10 minutes</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="glass nav">
+    <a class="logo" href="/">☕ <b>Chai</b>Cart</a>
+    <input id="search" class="search" type="search" placeholder="Search chai, samosa, jalebi…" aria-label="Search menu" />
+    <button id="cart-toggle" class="cart-btn" aria-label="Open cart">🛒 <span id="cart-count" class="badge">0</span></button>
+  </header>
+
+  <main class="layout">
+    <section>
+      <div class="glass hero">
+        <div>
+          <p class="eyebrow"><span class="dot"></span> Open now · Delivering in Bandra</p>
+          <h1>Hot chai & snacks,<br /><span class="grad">at your door in 10 min.</span></h1>
+          <p class="sub">Free delivery on orders above ₹299 · Freshly made, never reheated</p>
+        </div>
+        <div class="hero-emoji" aria-hidden="true">☕</div>
+      </div>
+
+      <nav id="categories" class="chips" aria-label="Categories"></nav>
+      <div id="products" class="grid" aria-live="polite"></div>
+    </section>
+
+    <aside id="cart" class="glass cart" aria-label="Cart">
+      <div class="cart-head"><h2>Your order</h2><button id="cart-close" class="icon" aria-label="Close cart">✕</button></div>
+      <ul id="cart-items" class="lines"></ul>
+      <dl class="bill">
+        <dt>Subtotal</dt><dd>₹<span id="subtotal">0</span></dd>
+        <dt>Delivery</dt><dd id="delivery">₹0</dd>
+        <dt class="total">Total</dt><dd class="total">₹<span id="total">0</span></dd>
+      </dl>
+      <p id="free-hint" class="hint"></p>
+      <input id="note" maxlength="200" placeholder="Delivery note (e.g. ring the bell twice)" />
+      <button id="checkout" class="primary" disabled>Place order</button>
+      <div id="recent" class="recent"></div>
+    </aside>
+  </main>
+
+  <div id="modal" class="modal" hidden>
+    <div class="glass modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-emoji">🎉</div>
+      <h2 id="modal-title">Order placed!</h2>
+      <p id="modal-text"></p>
+      <button id="modal-close" class="primary">Order more</button>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

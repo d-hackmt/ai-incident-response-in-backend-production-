@@ -10,7 +10,7 @@
  "panels": [
   {
    "type": "row",
-   "title": "🛒 Shop — the system being operated",
+   "title": "☕ ChaiCart — the production shop",
    "gridPos": {
     "x": 0,
     "y": 0,
@@ -20,9 +20,9 @@
    "collapsed": false
   },
   {
-   "type": "timeseries",
-   "title": "Checkout error rate",
-   "description": "",
+   "type": "stat",
+   "title": "Shop API",
+   "description": "1 = reachable, 0 = down",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -30,19 +30,19 @@
    "gridPos": {
     "x": 0,
     "y": 1,
-    "w": 8,
+    "w": 4,
     "h": 7
    },
    "targets": [
     {
-     "expr": "sum(rate(shop_requests_total{status=\"500\"}[1m])) / sum(rate(shop_requests_total[1m]))",
-     "legendFormat": "error rate",
+     "expr": "up{job=\"shop\"}",
+     "legendFormat": "up",
      "refId": "A"
     }
    ],
    "fieldConfig": {
     "defaults": {
-     "unit": "percentunit"
+     "unit": "short"
     },
     "overrides": []
    },
@@ -50,22 +50,80 @@
   },
   {
    "type": "timeseries",
-   "title": "Checkout p95 latency",
+   "title": "Orders / min",
    "description": "",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
    "gridPos": {
-    "x": 8,
+    "x": 4,
     "y": 1,
-    "w": 8,
+    "w": 5,
     "h": 7
    },
    "targets": [
     {
-     "expr": "histogram_quantile(0.95, sum(rate(shop_request_latency_seconds_bucket[1m])) by (le))",
-     "legendFormat": "p95",
+     "expr": "sum(rate(shop_requests_total{endpoint=\"/api/checkout\",status=\"200\"}[1m])) * 60",
+     "legendFormat": "orders",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "type": "timeseries",
+   "title": "Errors / s by endpoint",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 9,
+    "y": 1,
+    "w": 5,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "sum by (endpoint, status) (rate(shop_requests_total{status=~\"5..\"}[1m]))",
+     "legendFormat": "{{endpoint}} {{status}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "type": "timeseries",
+   "title": "p95 latency by endpoint",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 14,
+    "y": 1,
+    "w": 5,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(shop_request_latency_seconds_bucket[1m])))",
+     "legendFormat": "{{endpoint}}",
      "refId": "A"
     }
    ],
@@ -86,9 +144,9 @@
     "uid": "prometheus"
    },
    "gridPos": {
-    "x": 16,
+    "x": 19,
     "y": 1,
-    "w": 8,
+    "w": 5,
     "h": 7
    },
    "targets": [

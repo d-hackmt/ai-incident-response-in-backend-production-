@@ -11,7 +11,6 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY app ./app
 COPY mcp_server ./mcp_server
-COPY shop ./shop
 
 RUN useradd --create-home appuser
 USER appuser

@@ -11,7 +11,7 @@ Three signals, three tools:
 ## Grafana dashboard "AI On-Call — AIOps Overview"
 | Row | Panels | Source |
 |---|---|---|
-| 🛒 Shop | Error rate, p95 latency, firing alerts | shop `/metrics`, Prometheus `ALERTS` |
+| ☕ ChaiCart | API up, orders/min, errors by endpoint, p95 by endpoint, firing alerts | shop `/metrics`, `up`, `ALERTS` |
 | 🤖 Agent | Investigations/min by outcome, p95 latency, MCP tool calls, guardrail hits | agent `/metrics` |
 | 🌉 LLM Gateway | Tokens/s, LLM p95 by model, cache hits, LLM errors, *cost if on a paid API* | bifrost `/metrics` |
 | 👍 Feedback | 👍 / 👎 counts | agent `/metrics` |
@@ -26,12 +26,15 @@ tool calls, user feedback, model fallbacks**. That's the difference this capston
 ## Alerts (`ops/prometheus/alerts.yml`)
 | Alert | Fires when |
 |---|---|
-| `ShopHighErrorRate` | > 20 % checkout errors for 30 s |
-| `ShopSlowCheckout` | p95 > 1 s for 30 s |
+| `ShopDown` | Prometheus can't scrape shop-api for 15 s |
+| `CheckoutFailing` | > 20 % of checkouts return 5xx for 15 s |
+| `MenuNotLoading` | `/api/products` returns 5xx for 15 s |
+| `ShopSlow` | shop p95 > 1 s for 30 s |
 | `AgentFailing` | any investigation errored in 5 min (gateway/LLM/tools down) |
-| `AgentSlow` | agent p95 > 40 s |
 | `SecretLeakedInLogs` | guardrail redacted a secret → rotate it |
 | `LLMErrors` | Bifrost saw upstream errors |
 
-See them at http://localhost:9090/alerts or in the dashboard's "Firing alerts" table.
-Next step in real life: Alertmanager → Slack/PagerDuty → **auto-trigger the agent**.
+The incident console polls `GET /api/alerts` (a thin proxy over Prometheus' alerts API) every 5 s
+and shows each alert as a card with an **Investigate** button.
+Next step in real life: Alertmanager → Slack/PagerDuty → **auto-trigger the agent** — that is the
+student assignment (`docs/assignment-auto-investigate.md`).

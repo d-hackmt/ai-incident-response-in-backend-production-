@@ -1,7 +1,9 @@
 # AI On-Call Engineer — AIOps Capstone
 
-Teaching project. An AI agent investigates incidents on a demo shop; we deploy and operate the agent
-like a production service. **The focus is ops, not code volume.**
+Teaching project. **ChaiCart** (`shop/`, separate compose stack) is a real small shop we break on
+purpose. The **On-Call AI** platform (root compose) watches it; its agent investigates incidents.
+We deploy and operate the agent like a production service. **The focus is ops, not code volume.**
+The shop is "production" scenery: keep it working and pretty, but it is not what we teach.
 
 ## Golden rules
 1. Every Python file stays **under 100 lines**. Split by responsibility, never by size tricks.
@@ -14,9 +16,10 @@ like a production service. **The focus is ops, not code volume.**
 7. Update the matching file in `docs/` when behaviour changes.
 
 ## Layout
-- `app/` FastAPI + LangGraph agent + guardrails + static frontend (HTML/CSS/JS, no build step)
-- `mcp_server/` FastMCP tools the agent uses (metrics, logs, deploys)
-- `shop/` the demo service we break on purpose (chaos endpoints)
+- `app/` FastAPI + LangGraph agent + guardrails + incident console UI (HTML/CSS/JS, no build step)
+- `mcp_server/` FastMCP read-only tools: PromQL, container status, container logs (Docker socket)
+- `shop/` ChaiCart: shop-api + storefront, Postgres, payments mock, customer-bot (own compose)
+- UI style: glassmorphism (glass only on floating surfaces, WCAG contrast, reduced-transparency fallback)
 - `ops/` Bifrost, Prometheus, Grafana configs
 - `ci/` Jenkins image + config-as-code; pipeline lives in root `Jenkinsfile`
 - `tests/` fast unit tests (no LLM) · `evals/` DeepEval LLM evals (need the stack running)
@@ -24,7 +27,9 @@ like a production service. **The focus is ops, not code volume.**
 
 ## Commands
 - `uv sync` · `uv run pytest tests` · `uv run ruff check . && uv run ruff format .`
-- `docker compose up -d --build` → UI http://localhost:8000
+- `docker compose -f shop/docker-compose.yml up -d --build` → shop http://localhost:8001
+- `docker compose up -d --build` → incident console http://localhost:8000
+- Break: `docker stop chaicart-db-1` / `chaicart-payments-1`; edit `shop/config.env` + redeploy
 - `uv run pytest evals` (stack must be up)
 
 ## Style

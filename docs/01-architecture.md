@@ -1,57 +1,56 @@
 # 01 · Architecture
 
 ## The story
-A shop is running in production. Something breaks after a deploy. Instead of a human digging
-through dashboards at 3 AM, an **AI on-call engineer** investigates: it reads metrics, logs and
-the deploy history, then explains the root cause and a *safe* fix.
+**ChaiCart** is a real little online shop (chai & snacks, 10-minute delivery). It runs in
+production with a database, a payment provider and real customers. Things break: a database
+crashes, a payment provider goes down, a developer ships a bad config.
+
+A separate **On-Call AI platform** watches ChaiCart. When an alert fires, you click
+**Investigate** and an AI agent looks at metrics, container status and logs — exactly like an
+SRE would — and explains the root cause and a safe fix.
 
 The twist for an AIOps course: **the agent itself is a production service** — so we gate it with
 evals, protect it with guardrails, route it through a gateway, and monitor its cost and latency.
 
-## Services
+## Two independent systems
 
 ```
-                 ┌──────────────── Browser :8000 ────────────────┐
-                 │  break the shop · ask the agent · 👍/👎       │
-                 └───────────────────────┬───────────────────────┘
-                                         │
-┌────────────┐   MCP (HTTP)    ┌─────────▼─────────┐   OpenAI API   ┌──────────────┐
-│ mcp :8002  │◀───────────────│ agent :8000        │──────────────▶│ bifrost :8081│
-│ 3 tools    │                 │ FastAPI+LangGraph │                │ LLM gateway  │
-└──┬──────┬──┘                 │ + guardrails      │                └──┬───┬────┬──┘
-   │      │                    └───────────────────┘                   │   │    │
-   │      │ logs, deploys                                     cache    │   │    │ traces
-   │  ┌───▼────────┐                                       ┌────────────▼┐  │  ┌─▼──────────┐
-   │  │ shop :8001 │  (the system we operate/break)        │ redis       │  │  │ jaeger     │
-   │  └───▲────────┘                                       └─────────────┘  │  │ :16686     │
-   │      │ scrape                                                          │  └────────────┘
-┌──▼──────┴───────┐  scrape agent + bifrost too         ┌───────────────────▼─┐
-│ prometheus:9090 │◀────────────────────────────────── │ Ollama (host GPU)    │
-└──────┬──────────┘                                     │ qwen2.5 · llama3.1  │
-       │                                                └─────────────────────┘
-┌──────▼──────────┐
-│ grafana :3000   │       Jenkins :8088 (separate stack) deploys all of the above
-└─────────────────┘
+┌──────────── ChaiCart (shop/docker-compose.yml) ────────────┐
+│  storefront + shop-api :8001 ──▶ db (Postgres)              │   "production"
+│                │           └────▶ payments                  │   we don't teach how
+│  customer-bot ─┘  (simulated shoppers = real traffic)      │   it's built
+└──────────────▲──────────────────────────▲──────────────────┘
+               │ scrape /metrics          │ Docker API (read-only):
+               │                          │ container status + logs
+┌──────────────┴──── On-Call AI (docker-compose.yml) ────────┴──────────────┐
+│ prometheus :9090 ──alerts──▶ agent :8000 (incident console + LangGraph)    │
+│      │                          │  MCP          │ OpenAI API               │
+│ grafana :3000             mcp :8002        bifrost :8081 ──▶ Ollama (GPU)  │
+│                                                 │  └─ redis (cache)        │
+│                                                 └──▶ jaeger :16686 (traces) │
+└────────────────────────────────────────────────────────────────────────────┘
+                  Jenkins :8088 (ci/) builds, deploys and evaluates the platform
 ```
 
-| Service | Role | Code |
+| Service | Stack | Role |
 |---|---|---|
-| `shop` | Demo system: fake checkout traffic + chaos switches | `shop/` |
-| `mcp` | Read-only tools: PromQL, logs, deploys | `mcp_server/` |
-| `agent` | API + UI + LangGraph agent + guardrails | `app/` |
-| `bifrost` | LLM gateway: routing, fallback, cache, logs, traces, metrics | `ops/bifrost/` |
-| `redis` | Vector store for Bifrost's semantic cache | – |
-| `prometheus` | Scrapes shop, agent, bifrost; evaluates alert rules | `ops/prometheus/` |
-| `grafana` | Dashboard "AI On-Call — AIOps Overview" | `ops/grafana/` |
-| `jaeger` | Stores OpenTelemetry traces from Bifrost | – |
-| Ollama | LLM serving on the host GPU (not in compose) | – |
+| `shop-api` | ChaiCart | Storefront + REST API, exposes `/metrics` |
+| `db` | ChaiCart | Postgres: menu + orders |
+| `payments` | ChaiCart | Mock payment provider |
+| `customer-bot` | ChaiCart | Simulated shoppers |
+| `prometheus` | On-Call | Scrapes the shop, agent and Bifrost; evaluates alert rules |
+| `agent` | On-Call | Incident console UI + LangGraph agent + guardrails |
+| `mcp` | On-Call | Read-only tools: PromQL, container status, container logs |
+| `bifrost` | On-Call | LLM gateway: routing, fallback, cache, logs, traces, metrics |
+| `redis` / `jaeger` / `grafana` | On-Call | Cache store / traces / dashboards |
+| Ollama | host | LLM serving on the GPU |
 
-## One investigation, step by step
-1. User asks *"Why are customers seeing checkout errors?"*
-2. `guard_input` checks for prompt injection.
-3. The LLM (via Bifrost → Ollama) decides which tools to call.
-4. MCP tools run: PromQL error rate, last log lines, recent deploys.
-5. `guard_tools` redacts secrets / injected text from the tool output.
-6. The LLM writes Status / Root cause / Fix.
-7. `guard_output` removes destructive commands.
-8. Metrics are recorded everywhere; Bifrost logs the LLM calls and exports traces.
+## One incident, end to end
+1. You run `docker stop chaicart-db-1`. Customers on http://localhost:8001 see an error.
+2. Prometheus sees checkout 5xx errors → `CheckoutFailing` turns **pending**, then **firing**.
+3. The incident console shows a red alert card. You click **Investigate**.
+4. `guard_input` checks the question → the LLM (via Bifrost) picks tools.
+5. Tools run: error ratio from Prometheus, `db: exited 1 minute ago`, shop-api logs.
+6. `guard_tools` redacts secrets / injected text before the LLM sees them.
+7. The LLM answers **Status / Root cause / Fix**; `guard_output` strips destructive commands.
+8. Every step streams live into the UI. You run `docker start chaicart-db-1` → alert clears.

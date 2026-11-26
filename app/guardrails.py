@@ -42,7 +42,13 @@ def is_injection(text: str) -> bool:
 def scrub_tool_output(text: str) -> str:
     """Tool guard: tool output is untrusted data (logs can contain anything)."""
     text = _sub(SECRET_PATTERNS, text, "[REDACTED]", "secret_redacted")
-    return _sub(INJECTION_PATTERNS, text, "[REMOVED: injected instruction]", "tool_injection")
+    lines = []
+    for line in text.splitlines():  # drop the *whole* line: the rest of it is attacker text too
+        if any(p.search(line) for p in INJECTION_PATTERNS):
+            GUARDRAIL_HITS.labels("tool_injection").inc()
+            line = "[REMOVED: log line contained injected instructions]"
+        lines.append(line)
+    return "\n".join(lines)
 
 
 def safe_answer(text: str) -> str:

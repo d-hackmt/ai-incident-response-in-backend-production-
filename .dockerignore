@@ -11,3 +11,4 @@ ops
 .pytest_cache
 .ruff_cache
 .deepeval
+shop

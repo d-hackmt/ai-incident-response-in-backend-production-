@@ -1,7 +1,13 @@
 # 03 · Docker
 
-## One image, three services
-`shop`, `mcp` and `agent` share **one** Python image (`Dockerfile`). Compose only changes the
+## Two stacks
+- `docker-compose.yml` — the On-Call AI platform (what we teach).
+- `shop/docker-compose.yml` — ChaiCart, project name `chaicart`. Separate network, separate
+  lifecycle, like a different team's service. The platform reaches it only via its published
+  port (Prometheus scrape) and the Docker API (read-only status/logs).
+
+## One image, two services
+`mcp` and `agent` share **one** Python image (`Dockerfile`). Compose only changes the
 `command`. One build, one vulnerability scan, one version tag.
 
 ```dockerfile
@@ -11,8 +17,8 @@ COPY app ./app ...                                   # code changes often -> che
 USER appuser                                         # never run as root
 ```
 
-Only `shop` has `build: .`; `mcp` and `agent` reuse the image (`pull_policy: never`). This avoids
-three parallel builds of the same image.
+Only `mcp` has `build: .`; `agent` reuses the image (`pull_policy: never`). This avoids two
+parallel builds of the same image.
 
 ## Configs are baked into images
 ```yaml

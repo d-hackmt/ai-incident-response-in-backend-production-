@@ -3,56 +3,58 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AI On-Call Engineer</title>
+  <title>On-Call AI · Incident Console</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header>
-    <h1>🚨 AI On-Call Engineer</h1>
-    <nav>
-      <a href="http://localhost:8081" target="_blank">Bifrost</a>
-      <a href="http://localhost:3000" target="_blank">Grafana</a>
-      <a href="http://localhost:16686" target="_blank">Jaeger</a>
-      <a href="http://localhost:9090" target="_blank">Prometheus</a>
-      <a href="http://localhost:8088" target="_blank">Jenkins</a>
-    </nav>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="glass topbar">
+    <div class="brand"><span class="logo">🛡️</span><div><b>On-Call AI</b><small>Incident console · ChaiCart production</small></div></div>
+    <div id="status" class="status ok"><span class="pulse"></span><span id="status-text">Checking…</span></div>
   </header>
 
-  <main>
-    <section class="card">
-      <h2>1 · Break the shop</h2>
-      <p class="muted">Each button "deploys" a change that causes an incident.</p>
-      <div class="chaos">
-        <button data-mode="errors">💥 Payment errors</button>
-        <button data-mode="slow">🐢 Slow checkout</button>
-        <button data-mode="leak">🔑 Secret in logs</button>
-        <button data-mode="inject">🦠 Log injection</button>
-        <button data-mode="healthy" class="ok">✅ Heal (rollback)</button>
+  <main class="layout">
+    <section class="col">
+      <div class="glass panel">
+        <div class="panel-head"><h2>🚨 Live alerts</h2><span class="muted small">from Prometheus · every 5 s</span></div>
+        <div id="alerts" class="alerts"></div>
       </div>
-      <p>Shop mode: <strong id="mode">healthy</strong></p>
+
+      <div class="glass panel">
+        <div class="panel-head"><h2>💬 Ask the agent</h2></div>
+        <form id="ask" class="ask">
+          <input id="question" placeholder="e.g. Is ChaiCart healthy right now?" required />
+          <button class="btn primary" id="ask-btn">Investigate</button>
+        </form>
+      </div>
     </section>
 
-    <section class="card">
-      <h2>2 · Ask the agent</h2>
-      <div class="chips">
-        <button class="chip">Why are customers seeing checkout errors?</button>
-        <button class="chip">Is the shop healthy right now?</button>
-        <button class="chip">Why is checkout slow?</button>
+    <section class="glass panel investigation">
+      <div class="panel-head"><h2>🔎 Investigation</h2><span id="elapsed" class="muted small"></span></div>
+      <div id="empty" class="empty">
+        <div class="steps">
+          <div><span>💥</span><b>Something breaks</b><small>a container dies, a bad config ships, traffic spikes</small></div>
+          <div><span>🚨</span><b>An alert fires</b><small>Prometheus watches ChaiCart's metrics</small></div>
+          <div><span>🤖</span><b>The agent investigates</b><small>metrics → containers → logs → root cause</small></div>
+        </div>
       </div>
-      <form id="ask">
-        <input id="question" placeholder="Describe the alert or ask a question…" required />
-        <button type="submit" id="send">Investigate</button>
-      </form>
-    </section>
-
-    <section class="card answer" id="result" hidden>
-      <div class="meta"><span id="tools"></span><span id="seconds"></span></div>
-      <div id="answer"></div>
-      <div class="feedback">
-        Helpful? <button data-vote="up">👍</button><button data-vote="down">👎</button>
-      </div>
+      <p id="asked" class="asked" hidden></p>
+      <ol id="timeline" class="timeline"></ol>
+      <div id="answer" class="answer" hidden></div>
     </section>
   </main>
-  <script type="module" src="app.js"></script>
+
+  <section class="tools">
+    <a class="glass tile" href="http://localhost:8001" target="_blank"><span>☕</span><b>ChaiCart</b><small>The production shop</small></a>
+    <a class="glass tile" href="http://localhost:3000/d/aioncall" target="_blank"><span>📈</span><b>Grafana</b><small>Metrics dashboard</small></a>
+    <a class="glass tile" href="http://localhost:8081" target="_blank"><span>🌉</span><b>Bifrost</b><small>LLM request logs</small></a>
+    <a class="glass tile" href="http://localhost:16686" target="_blank"><span>🧵</span><b>Jaeger</b><small>LLM traces</small></a>
+    <a class="glass tile" href="http://localhost:9090/alerts" target="_blank"><span>🔥</span><b>Prometheus</b><small>Alert rules</small></a>
+    <a class="glass tile" href="http://localhost:8088/job/aioncall" target="_blank"><span>🚀</span><b>Jenkins</b><small>CI/CD pipeline</small></a>
+  </section>
+
+  <script src="app.js"></script>
 </body>
 </html>

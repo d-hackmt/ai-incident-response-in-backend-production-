@@ -16,7 +16,7 @@ jobs:
         triggers { scm('* * * * *') }   // new commit -> pipeline runs within a minute
         definition {
           cpsScm {
-            scm { git { remote { url('file:///repo') }; branch('*/master') } }
+            scm { git { remote { url('file:///repo') }; branch('*/main') } }
             scriptPath('Jenkinsfile')
           }
         }

@@ -2,7 +2,7 @@
 FROM jenkins/jenkins:lts-jdk21
 
 USER root
-RUN jenkins-plugin-cli --plugins workflow-aggregator git configuration-as-code job-dsl
+RUN jenkins-plugin-cli --plugins workflow-aggregator git configuration-as-code job-dsl pipeline-graph-view
 
 COPY --from=docker:cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker/compose-bin:latest /docker-compose /usr/libexec/docker/cli-plugins/docker-compose

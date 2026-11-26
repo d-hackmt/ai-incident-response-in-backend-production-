@@ -14,7 +14,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://localhost:9090")
 PROJECT = os.getenv("SHOP_PROJECT", "chaicart")  # docker compose project we watch
-MAX_CHARS = 3000  # keep tool output small: cheaper tokens, less room for injected text
+MAX_CHARS = 4000  # keep tool output small: cheaper tokens, less room for injected text
 
 docker = httpx.Client(
     transport=httpx.HTTPTransport(uds="/var/run/docker.sock"), base_url="http://docker"
@@ -84,7 +84,7 @@ def container_logs(service: str) -> str:
     started = docker.get(f"/containers/{cid}/json").json()["State"]["StartedAt"]
     since = int(datetime.fromisoformat(started[:19]).replace(tzinfo=UTC).timestamp())
     startup = _read_logs(cid, since=since)[:5]
-    recent = _read_logs(cid, tail=30)
+    recent = _read_logs(cid, tail=40)
     text = "=== startup ===\n" + "\n".join(startup) + "\n=== recent ===\n" + "\n".join(recent)
     return text[-MAX_CHARS:]
 

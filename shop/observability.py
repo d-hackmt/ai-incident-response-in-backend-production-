@@ -11,10 +11,12 @@ LATENCY = Histogram("shop_request_latency_seconds", "HTTP latency", ["endpoint"]
 
 
 def setup_logging(debug: bool) -> logging.Logger:
-    level = logging.DEBUG if debug else logging.INFO
-    logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(message)s")
+    """Libraries log at INFO; DEBUG only turns up our own logger (like real apps scope it)."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    return logging.getLogger("shop-api")
+    log = logging.getLogger("shop-api")
+    log.setLevel(logging.DEBUG if debug else logging.INFO)
+    return log
 
 
 def instrument(app: FastAPI) -> None:

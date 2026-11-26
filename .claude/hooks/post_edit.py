@@ -1,6 +1,7 @@
 """PostToolUse hook: auto-format Python files and warn when a file exceeds 100 lines."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -10,7 +11,9 @@ MAX_LINES = 100
 event = json.load(sys.stdin)
 path = Path(event.get("tool_input", {}).get("file_path", ""))
 
-if path.suffix == ".py" and path.exists():
+project = Path(os.environ.get("CLAUDE_PROJECT_DIR", Path.cwd())).resolve()
+in_project = path.resolve().is_relative_to(project)
+if path.suffix == ".py" and path.exists() and in_project:
     subprocess.run(["uv", "run", "ruff", "format", "-q", str(path)], check=False)
     subprocess.run(["uv", "run", "ruff", "check", "--fix", "-q", str(path)], check=False)
     lines = len(path.read_text(encoding="utf-8").splitlines())

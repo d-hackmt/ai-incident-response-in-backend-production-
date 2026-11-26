@@ -16,4 +16,4 @@ while True:
             httpx.post(f"{SHOP_URL}/api/checkout", json={"items": items}, timeout=10)
     except (httpx.HTTPError, ValueError) as exc:  # the shop may be broken — keep shopping
         print(f"customer saw an error: {exc!r}", flush=True)
-    time.sleep(random.uniform(0.3, 1.0))
+    time.sleep(random.uniform(1.5, 3.0))  # one visitor every ~2 s

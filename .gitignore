@@ -1,8 +1,17 @@
+# Python
 .venv/
 __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+
+# Tool state
 .deepeval/
+.claude/settings.local.json
+
+# Secrets & local data
 .env
 *.db
+
+# Demo recordings (large binaries — share via YouTube/Drive/GitHub Releases instead)
+videos/

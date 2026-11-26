@@ -19,10 +19,12 @@ groups:
         labels: { severity: critical }
         annotations: { summary: "Customers cannot load the menu" }
       - alert: ShopSlow
-        expr: histogram_quantile(0.95, sum by (le) (rate(shop_request_latency_seconds_bucket[1m]))) > 1
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(shop_request_latency_seconds_bucket{endpoint="/api/checkout"}[1m]))) > 1
         for: 30s
         labels: { severity: warning }
-        annotations: { summary: "Shop p95 latency above 1 second" }
+        annotations: { summary: "Checkout p95 latency above 1 second" }
 
   - name: llmops
     rules:

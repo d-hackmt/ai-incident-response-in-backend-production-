@@ -27,8 +27,8 @@ steps:
 
   - id: deploy-candidate
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
-    args: [gcloud, run, deploy, agent, --image=${_IMAGE}, --region=${_REGION},
-           --no-traffic, --tag=candidate]
+    args: ['gcloud', 'run', 'deploy', 'agent', '--image=${_IMAGE}', '--region=${_REGION}',
+           '--no-traffic', '--tag=candidate']
 
   - id: evals
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
@@ -36,15 +36,15 @@ steps:
     args:
       - -c
       - |
-        pip -q install --break-system-packages uv
+        curl -LsSf https://astral.sh/uv/install.sh | sh && export PATH="$$HOME/.local/bin:$$PATH"
         URL=$(gcloud run services describe agent --region=${_REGION} --format='value(status.url)')
         export AGENT_URL=$${URL/https:\/\//https://candidate---}
         export JUDGE_BASE_URL=$(gcloud run services describe bifrost --region=${_REGION} --format='value(status.url)')/v1
-        uv run --frozen pytest evals -q -p no:cacheprovider
+        UV_PYTHON_PREFERENCE=only-managed uv run --python 3.12 --frozen pytest evals -q -p no:cacheprovider
 
   - id: release
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
-    args: [gcloud, run, services, update-traffic, agent, --region=${_REGION}, --to-tags=candidate=100]
+    args: ['gcloud', 'run', 'services', 'update-traffic', 'agent', '--region=${_REGION}', '--to-tags=candidate=100']
 
 options:
   dynamicSubstitutions: true

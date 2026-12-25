@@ -1,0 +1,11 @@
+# Log-based metric: Google counts every log line that matches the filter.
+name: agent_guardrail_hits
+description: How often a guardrail stopped something (by kind)
+filter: jsonPayload.event="guardrail_hit"
+metricDescriptor:
+  metricKind: DELTA
+  valueType: INT64
+  labels:
+    - key: kind
+labelExtractors:
+  kind: EXTRACT(jsonPayload.kind)

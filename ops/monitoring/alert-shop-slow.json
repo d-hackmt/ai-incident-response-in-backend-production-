@@ -1,0 +1,20 @@
+{
+  "displayName": "ShopSlow",
+  "documentation": {
+    "content": "ChaiCart is slow: 95% of shop-api requests take longer than 1 second.",
+    "mimeType": "text/markdown"
+  },
+  "severity": "WARNING",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "shop-api p95 latency above 1 second",
+      "conditionPrometheusQueryLanguage": {
+        "query": "histogram_quantile(0.95, sum by (le) (rate(run_googleapis_com:request_latencies_bucket{monitored_resource=\"cloud_run_revision\",service_name=\"shop-api\"}[2m]))) > 1000",
+        "duration": "60s",
+        "evaluationInterval": "30s"
+      }
+    }
+  ],
+  "alertStrategy": { "autoClose": "1800s" }
+}

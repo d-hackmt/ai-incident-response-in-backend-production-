@@ -13,36 +13,58 @@
     "enforce_auth_on_inference": false
   },
   "providers": {
-    "ollama": {
+    "vertex": {
       "keys": [
         {
-          "name": "ollama-gpu",
+          "name": "vertex-gemini",
           "value": "",
-          "models": ["*"],
+          "models": [
+            "*"
+          ],
           "weight": 1.0,
-          "ollama_key_config": { "url": "env.OLLAMA_URL" }
+          "vertex_key_config": {
+            "project_id": "env.PROJECT_ID",
+            "region": "global",
+            "auth_credentials": ""
+          }
         }
       ],
-      "network_config": { "default_request_timeout_in_seconds": 300, "allow_private_network": true }
+      "network_config": {
+        "default_request_timeout_in_seconds": 300
+      }
     }
   },
   "config_store": {
     "enabled": true,
     "type": "postgres",
     "config": {
-      "host": "env.DB_HOST", "port": "5432", "user": "bifrost",
-      "password": "env.DB_PASSWORD", "db_name": "bifrost", "ssl_mode": "disable"
+      "host": "env.DB_HOST",
+      "port": "5432",
+      "user": "bifrost",
+      "password": "env.DB_PASSWORD",
+      "db_name": "bifrost",
+      "ssl_mode": "disable"
     }
   },
   "logs_store": {
     "enabled": true,
     "type": "postgres",
     "config": {
-      "host": "env.DB_HOST", "port": "5432", "user": "bifrost",
-      "password": "env.DB_PASSWORD", "db_name": "bifrost", "ssl_mode": "disable"
+      "host": "env.DB_HOST",
+      "port": "5432",
+      "user": "bifrost",
+      "password": "env.DB_PASSWORD",
+      "db_name": "bifrost",
+      "ssl_mode": "disable"
     }
   },
-  "vector_store": { "enabled": true, "type": "redis", "config": { "addr": "env.REDIS_ADDR" } },
+  "vector_store": {
+    "enabled": true,
+    "type": "redis",
+    "config": {
+      "addr": "env.REDIS_ADDR"
+    }
+  },
   "plugins": [
     {
       "enabled": true,
@@ -58,8 +80,8 @@
       "enabled": true,
       "name": "semantic_cache",
       "config": {
-        "provider": "ollama",
-        "embedding_model": "nomic-embed-text",
+        "provider": "vertex",
+        "embedding_model": "text-embedding-005",
         "dimension": 768,
         "threshold": 0.95,
         "ttl": "5m",

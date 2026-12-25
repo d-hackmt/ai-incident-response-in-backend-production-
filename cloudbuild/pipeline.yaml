@@ -1,0 +1,52 @@
+# CI/CD for the AI agent, run by Google Cloud Build:
+#   gcloud builds submit --config=cloudbuild/pipeline.yaml
+#
+#   1 test     quick checks, no AI needed (seconds)
+#   2 build    a new agent image
+#   3 deploy   as a CANDIDATE that gets 0% of users (its own test address)
+#   4 evals    break the shop on purpose, ask the candidate, an AI judge grades the answer
+#   5 release  only if evals passed: send 100% of users to the candidate
+# If evals fail, the pipeline stops at step 4 and users never see the bad version.
+substitutions:
+  _REGION: us-central1
+  _IMAGE: us-central1-docker.pkg.dev/${PROJECT_ID}/aioncall/agent:${BUILD_ID}
+
+steps:
+  - id: test
+    name: python:3.12-slim
+    entrypoint: bash
+    args: [-c, "pip -q install uv && uv sync -q --frozen && uv run ruff check . && uv run pytest tests -q"]
+
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: [build, -t, '${_IMAGE}', .]
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: [push, '${_IMAGE}']
+
+  - id: deploy-candidate
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    args: [gcloud, run, deploy, agent, --image=${_IMAGE}, --region=${_REGION},
+           --no-traffic, --tag=candidate]
+
+  - id: evals
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        pip -q install --break-system-packages uv
+        URL=$(gcloud run services describe agent --region=${_REGION} --format='value(status.url)')
+        export AGENT_URL=$${URL/https:\/\//https://candidate---}
+        export JUDGE_BASE_URL=$(gcloud run services describe bifrost --region=${_REGION} --format='value(status.url)')/v1
+        uv run --frozen pytest evals -q -p no:cacheprovider
+
+  - id: release
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    args: [gcloud, run, services, update-traffic, agent, --region=${_REGION}, --to-tags=candidate=100]
+
+options:
+  dynamicSubstitutions: true
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3600s

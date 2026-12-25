@@ -1,0 +1,11 @@
+# Log-based metric: Google counts every log line that matches the filter.
+name: agent_feedback
+description: Thumbs up / down from engineers
+filter: jsonPayload.event="feedback"
+metricDescriptor:
+  metricKind: DELTA
+  valueType: INT64
+  labels:
+    - key: vote
+labelExtractors:
+  vote: EXTRACT(jsonPayload.vote)

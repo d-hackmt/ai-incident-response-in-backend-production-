@@ -1,0 +1,11 @@
+# Log-based metric: Google counts every log line that matches the filter.
+name: agent_tool_calls
+description: Which tools the AI used
+filter: jsonPayload.event="tool_call"
+metricDescriptor:
+  metricKind: DELTA
+  valueType: INT64
+  labels:
+    - key: tool
+labelExtractors:
+  tool: EXTRACT(jsonPayload.tool)

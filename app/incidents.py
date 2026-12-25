@@ -28,7 +28,12 @@ running: set[asyncio.Task] = set()  # keep references so tasks aren't garbage-co
 
 def parse(push_body: dict) -> dict:
     """Open the envelope: Pub/Sub sends the alert as base64 text inside a JSON message."""
-    return json.loads(base64.b64decode(push_body["message"]["data"]))["incident"]
+    incident = json.loads(base64.b64decode(push_body["message"]["data"]))["incident"]
+    # prefer the plain-English text we wrote in the alert rule over Google's auto summary
+    incident["summary"] = (incident.get("documentation") or {}).get("content") or incident.get(
+        "summary", ""
+    )
+    return incident
 
 
 async def handle_alert(agent, incident: dict) -> None:

@@ -38,10 +38,10 @@ def build_llm() -> ChatOpenAI:
     return ChatOpenAI(
         base_url=os.getenv("LLM_BASE_URL", "http://localhost:8081/v1"),
         api_key=os.getenv("LLM_API_KEY", "not-needed"),
-        model=os.getenv("LLM_MODEL", "ollama/qwen2.5:7b-instruct"),
+        model=os.getenv("LLM_MODEL", "vertex/gemini-3-flash-preview"),
         temperature=0,
         timeout=120,
-        extra_body={"fallbacks": [os.getenv("LLM_FALLBACK", "ollama/llama3.2:3b")]},
+        extra_body={"fallbacks": [os.getenv("LLM_FALLBACK", "vertex/gemini-3.1-pro-preview")]},
         default_headers={"x-bf-cache-key": "oncall-agent"},
     )
 

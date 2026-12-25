@@ -1,0 +1,20 @@
+{
+  "displayName": "ShopErrors",
+  "documentation": {
+    "content": "Customers are getting errors from ChaiCart: shop-api is returning HTTP 5xx (orders or the menu are failing).",
+    "mimeType": "text/markdown"
+  },
+  "severity": "CRITICAL",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "shop-api returns 5xx errors",
+      "conditionPrometheusQueryLanguage": {
+        "query": "sum(rate(run_googleapis_com:request_count{monitored_resource=\"cloud_run_revision\",service_name=\"shop-api\",response_code_class=\"5xx\"}[2m])) > 0.02",
+        "duration": "60s",
+        "evaluationInterval": "30s"
+      }
+    }
+  ],
+  "alertStrategy": { "autoClose": "1800s" }
+}

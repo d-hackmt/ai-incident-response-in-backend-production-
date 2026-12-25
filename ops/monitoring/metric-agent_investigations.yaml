@@ -1,0 +1,11 @@
+# Log-based metric: Google counts every log line that matches the filter.
+name: agent_investigations
+description: Investigations by result (answered, blocked, error)
+filter: jsonPayload.event="investigation"
+metricDescriptor:
+  metricKind: DELTA
+  valueType: INT64
+  labels:
+    - key: outcome
+labelExtractors:
+  outcome: EXTRACT(jsonPayload.outcome)

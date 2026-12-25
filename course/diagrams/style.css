@@ -1,0 +1,14 @@
+* { box-sizing: border-box; margin: 0; }
+body { width: 1600px; height: 900px; background: #fff; font-family: "Segoe UI", system-ui, sans-serif; position: relative; overflow: hidden; }
+h1 { position: absolute; left: 40px; top: 22px; font-size: 34px; color: #0f172a; letter-spacing: -.5px; }
+.zone { position: absolute; border: 3px dashed; border-radius: 26px; }
+.zone span { position: absolute; left: 22px; top: 12px; font-size: 21px; font-weight: 800; letter-spacing: .3px; }
+svg { position: absolute; inset: 0; }
+line { stroke: #475569; stroke-width: 3.5; }
+text { font-size: 17px; fill: #334155; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 7px; }
+.node { position: absolute; transform: translate(-50%, -50%); width: 150px; text-align: center; }
+.icon { width: 96px; height: 96px; margin: 0 auto 6px; border-radius: 24px; background: #fff;
+        border: 3px solid #e2e8f0; box-shadow: 0 6px 18px #0f172a18; display: grid; place-items: center; font-size: 52px; }
+.node b { display: block; font-size: 19px; color: #0f172a; line-height: 1.15; }
+.node small { display: block; font-size: 14px; color: #64748b; margin-top: 2px; }
+.big .icon { width: 124px; height: 124px; font-size: 70px; border-color: #a78bfa; }

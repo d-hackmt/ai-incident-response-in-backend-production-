@@ -1,0 +1,276 @@
+{
+ "title": "Inside the AI Agent — Low Level Design (one investigation)",
+ "zones": [
+  {
+   "box": [
+    30,
+    80,
+    1540,
+    330
+   ],
+   "title": "🧩 LANGGRAPH — the agent's steps",
+   "color": "#7c3aed"
+  },
+  {
+   "box": [
+    30,
+    440,
+    740,
+    435
+   ],
+   "title": "🔌 MCP TOOLS — read-only, on Google APIs",
+   "color": "#0d9488"
+  },
+  {
+   "box": [
+    800,
+    440,
+    770,
+    435
+   ],
+   "title": "🌉 BIFROST — every AI call goes through here",
+   "color": "#ea580c"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "alert",
+   "icon": "🚨",
+   "label": "Alert / question",
+   "at": [
+    100,
+    290
+   ]
+  },
+  {
+   "id": "gin",
+   "icon": "🛡️",
+   "label": "Input guard",
+   "sub": "blocks injection",
+   "at": [
+    280,
+    290
+   ]
+  },
+  {
+   "id": "llm",
+   "icon": "🧠",
+   "label": "Think",
+   "sub": "Gemini Flash · max 6 tools",
+   "at": [
+    480,
+    290
+   ],
+   "big": true
+  },
+  {
+   "id": "tools",
+   "icon": "🔧",
+   "label": "Run tool",
+   "at": [
+    650,
+    135
+   ]
+  },
+  {
+   "id": "gtool",
+   "icon": "🧹",
+   "label": "Tool guard",
+   "sub": "hides secrets",
+   "at": [
+    920,
+    135
+   ]
+  },
+  {
+   "id": "gout",
+   "icon": "🛡️",
+   "label": "Output guard",
+   "sub": "no rm -rf",
+   "at": [
+    1230,
+    290
+   ]
+  },
+  {
+   "id": "report",
+   "icon": "📝",
+   "label": "Report",
+   "sub": "→ Firestore",
+   "at": [
+    1450,
+    290
+   ]
+  },
+  {
+   "id": "t1",
+   "icon": "📊",
+   "label": "query_metrics",
+   "sub": "Cloud Monitoring",
+   "at": [
+    140,
+    600
+   ]
+  },
+  {
+   "id": "t2",
+   "icon": "☁️",
+   "label": "service_status",
+   "sub": "Cloud Run + SQL",
+   "at": [
+    620,
+    610
+   ]
+  },
+  {
+   "id": "t3",
+   "icon": "🚀",
+   "label": "recent_deploys",
+   "sub": "revisions",
+   "at": [
+    140,
+    790
+   ]
+  },
+  {
+   "id": "t4",
+   "icon": "📜",
+   "label": "service_logs",
+   "sub": "Cloud Logging",
+   "at": [
+    380,
+    790
+   ]
+  },
+  {
+   "id": "iam",
+   "icon": "🔑",
+   "label": "mcp-sa",
+   "sub": "viewer roles only",
+   "at": [
+    380,
+    600
+   ]
+  },
+  {
+   "id": "route",
+   "icon": "🔀",
+   "label": "Fallback",
+   "sub": "Flash → Pro",
+   "at": [
+    930,
+    600
+   ]
+  },
+  {
+   "id": "cache",
+   "icon": "⚡",
+   "label": "Semantic cache",
+   "sub": "Valkey",
+   "at": [
+    1170,
+    600
+   ]
+  },
+  {
+   "id": "logs",
+   "icon": "🗒️",
+   "label": "Request logs",
+   "sub": "Cloud SQL",
+   "at": [
+    1410,
+    600
+   ]
+  },
+  {
+   "id": "trace",
+   "icon": "🧵",
+   "label": "Traces",
+   "sub": "OTel → Cloud Trace",
+   "at": [
+    1050,
+    790
+   ]
+  },
+  {
+   "id": "gem",
+   "icon": "✨",
+   "label": "Gemini",
+   "sub": "Vertex AI",
+   "at": [
+    1320,
+    790
+   ]
+  }
+ ],
+ "arrows": [
+  [
+   "alert",
+   "gin"
+  ],
+  [
+   "gin",
+   "llm"
+  ],
+  [
+   "llm",
+   "tools",
+   "tool call"
+  ],
+  [
+   "tools",
+   "gtool"
+  ],
+  [
+   "gtool",
+   "llm",
+   "",
+   "dashed"
+  ],
+  [
+   "llm",
+   "gout",
+   "answer"
+  ],
+  [
+   "gout",
+   "report"
+  ],
+  [
+   "tools",
+   "t2",
+   "MCP",
+   "dashed"
+  ],
+  [
+   "t2",
+   "iam",
+   "",
+   "dashed"
+  ],
+  [
+   "llm",
+   "route",
+   "AI call",
+   "dashed"
+  ],
+  [
+   "route",
+   "cache"
+  ],
+  [
+   "cache",
+   "logs"
+  ],
+  [
+   "route",
+   "trace",
+   "",
+   "dashed"
+  ],
+  [
+   "route",
+   "gem"
+  ]
+ ]
+}

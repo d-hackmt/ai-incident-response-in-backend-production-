@@ -1,39 +1,34 @@
-# 🛡️ On-Call AI — AIOps Capstone
+# ☕ ChaiCart + 🛡️ On-Call AI — AI System Design on Google Cloud
 
-**ChaiCart** ☕ is a real little online shop. **On-Call AI** 🛡️ is a separate platform that
-watches it. When ChaiCart breaks (a database crashes, a payment provider dies, a bad config
-ships), an alert fires and an AI agent investigates metrics, containers and logs — live, step
-by step — and tells you the root cause and a safe fix.
+A real little online shop (**ChaiCart**) runs on Google Cloud. A separate **AI agent** watches it.
+When something breaks, Google Cloud raises an alert, the alert lands in a mailbox (Pub/Sub), and
+the agent investigates **on its own**: it checks metrics, service health, recent deploys and logs,
+then writes the root cause and a safe fix. No human has to click anything.
 
-The agent itself is run like a production service: LLM gateway (Bifrost), guardrails, evals as
-a CI/CD gate (Jenkins), and full observability (Prometheus, Grafana, Jaeger, Bifrost logs).
+![High level design](course/diagrams/hld.png)
 
-## Quick start
-```bash
-uv sync                                                    # local venv (tests, evals)
-docker compose -f shop/docker-compose.yml up -d --build    # ChaiCart (the production shop)
-docker compose up -d --build                               # On-Call AI platform
-docker compose -f ci/docker-compose.yml up -d --build      # Jenkins (optional)
-```
-Needs Docker, [uv](https://docs.astral.sh/uv/) and Ollama with `qwen2.5:7b-instruct`,
-`llama3.1:8b`, `nomic-embed-text`.
+## What you learn
+- Designing a system where the **AI is not in the customer's path**: the shop scales with customers,
+  the AI only wakes up when something breaks (so it needs very little infrastructure).
+- Serverless on **Cloud Run**: autoscaling, scale-to-zero, private services, jobs.
+- A private network: the database and cache have **no public address**.
+- **Event-driven AI**: Cloud Monitoring → Pub/Sub → agent, with de-duplication and a cost guard.
+- **LLM gateway** (Bifrost): fallback model, cache, request logs, traces.
+- **Guardrails**: secrets hidden and injected instructions removed before the AI reads logs.
+- **Observability**: logs, metrics, traces, dashboards, alerts — for the shop *and* the AI.
+- **CI/CD with an AI exam**: a new agent version must pass evals before users see it.
+- Cost choices: region, Gemini API vs your own GPU, scale-to-zero, budgets.
 
-## Break it (for real)
-```bash
-docker stop chaicart-db-1          # then watch http://localhost:8000 and click Investigate
-docker start chaicart-db-1         # fix
-```
-More scenarios: [docs/11-demo-script.md](docs/11-demo-script.md)
+## Start here
+1. **[commands.md](commands.md)** — every command, in order, with a short lesson for each step.
+2. **[course/diagrams/](course/diagrams/)** — the HLD and LLD pictures.
+3. `infra/01..07-*.sh` — the build steps, one small script each.
 
-| UI | URL | Login |
-|---|---|---|
-| ☕ ChaiCart shop | http://localhost:8001 | – |
-| 🛡️ Incident console | http://localhost:8000 | – |
-| 📈 Grafana | http://localhost:3000 | admin / admin |
-| 🌉 Bifrost (LLM logs) | http://localhost:8081 | admin / aioncall-demo |
-| 🧵 Jaeger (traces) | http://localhost:16686 | – |
-| 🔥 Prometheus | http://localhost:9090 | – |
-| 🚀 Jenkins | http://localhost:8088 | admin / admin |
+Everything runs in **Google Cloud Shell**: nothing to install on your computer.
 
-📚 Course docs: [docs/README.md](docs/README.md) · 📝 Assignment:
-[docs/assignment-auto-investigate.md](docs/assignment-auto-investigate.md)
+## Tech stack
+Cloud Run · Cloud SQL (Postgres) · Memorystore (Valkey) · Pub/Sub · Firestore · Secret Manager ·
+Cloud Monitoring · Cloud Logging · Cloud Trace · Cloud Build · Artifact Registry · VPC ·
+Vertex AI Gemini · LangGraph · MCP · Bifrost · DeepEval · FastAPI
+
+> The older local-Docker version (Prometheus, Grafana, Jenkins, Ollama) lives on the `main` branch.

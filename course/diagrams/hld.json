@@ -1,0 +1,294 @@
+{
+ "title": "ChaiCart + On-Call AI — High Level Design (Google Cloud)",
+ "zones": [
+  {
+   "box": [
+    30,
+    80,
+    470,
+    560
+   ],
+   "title": "☕ CHAICART — the shop",
+   "color": "#ea580c"
+  },
+  {
+   "box": [
+    530,
+    80,
+    560,
+    560
+   ],
+   "title": "🛡️ ON-CALL AI — the watcher",
+   "color": "#7c3aed"
+  },
+  {
+   "box": [
+    1120,
+    80,
+    450,
+    560
+   ],
+   "title": "🧠 AI SERVING",
+   "color": "#0d9488"
+  },
+  {
+   "box": [
+    30,
+    670,
+    1540,
+    205
+   ],
+   "title": "👀 OBSERVE  ·  🚀 SHIP  ·  🔐 SECURE",
+   "color": "#64748b"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "users",
+   "icon": "👥",
+   "label": "Customers",
+   "at": [
+    120,
+    200
+   ]
+  },
+  {
+   "id": "shop",
+   "icon": "🛒",
+   "label": "shop-api",
+   "sub": "Cloud Run",
+   "at": [
+    330,
+    200
+   ]
+  },
+  {
+   "id": "pay",
+   "icon": "💳",
+   "label": "payments",
+   "sub": "private",
+   "at": [
+    130,
+    380
+   ]
+  },
+  {
+   "id": "db",
+   "icon": "🐘",
+   "label": "Cloud SQL",
+   "sub": "no public IP",
+   "at": [
+    330,
+    580
+   ]
+  },
+  {
+   "id": "bot",
+   "icon": "🤖",
+   "label": "customer-bot",
+   "sub": "Cloud Run Job",
+   "at": [
+    130,
+    580
+   ]
+  },
+  {
+   "id": "mon",
+   "icon": "📈",
+   "label": "Cloud Monitoring",
+   "sub": "alert rules",
+   "at": [
+    640,
+    200
+   ]
+  },
+  {
+   "id": "pubsub",
+   "icon": "📬",
+   "label": "Pub/Sub",
+   "sub": "mailbox",
+   "at": [
+    640,
+    420
+   ]
+  },
+  {
+   "id": "agent",
+   "icon": "🛡️",
+   "label": "AI Agent",
+   "sub": "LangGraph",
+   "at": [
+    860,
+    300
+   ],
+   "big": true
+  },
+  {
+   "id": "mcp",
+   "icon": "🔌",
+   "label": "MCP tools",
+   "sub": "read-only",
+   "at": [
+    860,
+    540
+   ]
+  },
+  {
+   "id": "fs",
+   "icon": "🗂️",
+   "label": "Firestore",
+   "sub": "reports",
+   "at": [
+    1020,
+    170
+   ]
+  },
+  {
+   "id": "bifrost",
+   "icon": "🌉",
+   "label": "Bifrost",
+   "sub": "AI gateway",
+   "at": [
+    1240,
+    300
+   ]
+  },
+  {
+   "id": "gemini",
+   "icon": "✨",
+   "label": "Gemini",
+   "sub": "Vertex AI",
+   "at": [
+    1460,
+    300
+   ]
+  },
+  {
+   "id": "cache",
+   "icon": "⚡",
+   "label": "Valkey",
+   "sub": "cache",
+   "at": [
+    1240,
+    520
+   ]
+  },
+  {
+   "id": "logs",
+   "icon": "📜",
+   "label": "Logging",
+   "at": [
+    150,
+    785
+   ]
+  },
+  {
+   "id": "trace",
+   "icon": "🧵",
+   "label": "Trace",
+   "at": [
+    390,
+    785
+   ]
+  },
+  {
+   "id": "build",
+   "icon": "🏗️",
+   "label": "Cloud Build",
+   "sub": "CI/CD + evals",
+   "at": [
+    640,
+    785
+   ]
+  },
+  {
+   "id": "reg",
+   "icon": "📦",
+   "label": "Artifact Registry",
+   "at": [
+    890,
+    785
+   ]
+  },
+  {
+   "id": "secret",
+   "icon": "🔐",
+   "label": "Secret Manager",
+   "at": [
+    1140,
+    785
+   ]
+  },
+  {
+   "id": "vpc",
+   "icon": "🛣️",
+   "label": "Private VPC",
+   "at": [
+    1400,
+    785
+   ]
+  }
+ ],
+ "arrows": [
+  [
+   "users",
+   "shop",
+   "orders"
+  ],
+  [
+   "shop",
+   "db"
+  ],
+  [
+   "shop",
+   "pay"
+  ],
+  [
+   "bot",
+   "shop",
+   "visits",
+   "dashed"
+  ],
+  [
+   "shop",
+   "mon",
+   "metrics"
+  ],
+  [
+   "mon",
+   "pubsub",
+   "alert"
+  ],
+  [
+   "pubsub",
+   "agent",
+   "push"
+  ],
+  [
+   "agent",
+   "mcp"
+  ],
+  [
+   "agent",
+   "fs"
+  ],
+  [
+   "agent",
+   "bifrost"
+  ],
+  [
+   "bifrost",
+   "gemini"
+  ],
+  [
+   "bifrost",
+   "cache"
+  ],
+  [
+   "mcp",
+   "mon",
+   "",
+   "dashed"
+  ]
+ ]
+}

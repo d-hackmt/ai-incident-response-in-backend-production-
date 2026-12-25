@@ -1,16 +1,18 @@
 ---
 name: add-mcp-tool
-description: Add a new tool to the on-call agent's MCP server (mcp_server/server.py) end to end — tool, prompt hint, test, docs.
+description: Add a new read-only tool to the on-call agent's MCP server (mcp_server/server.py) on Google Cloud — tool, IAM role, prompt hint, eval, docs.
 ---
 
 # Add an MCP tool
 
-1. Add a function in `mcp_server/server.py` decorated with `@mcp.tool()`.
-   - Clear docstring: the LLM reads it to decide when to call the tool.
-   - Typed args, return a short `str` (agents handle text best). Cap output size (~2 KB).
-   - Read-only. Tools must never mutate production (that is the guardrail contract).
-2. If the agent should prefer it, mention it in the system prompt in `app/agent.py`.
-3. Rebuild: `docker compose up -d --build mcp agent`.
-4. Verify in the UI that the tool shows up in the "tools used" list of an answer.
-5. Add an eval case in `evals/test_agent_evals.py` that needs the tool.
-6. Document it in `docs/05-mcp-tools.md`.
+1. Add a function with `@mcp.tool()` in `mcp_server/server.py`. Use `get()`/`post()` from
+   `mcp_server/gcp.py` (Google REST APIs, authenticated as `mcp-sa`). Simple-words docstring:
+   the AI reads it to decide when to call the tool. Return short text (<= MAX_CHARS).
+   Catch `requests.HTTPError` and return the error text so the AI can correct itself.
+2. Read-only only. If the API needs a new permission, grant a *viewer* role to `mcp-sa`
+   in `infra/01-foundation.sh` (and run that one grant).
+3. Mention it in `app/prompts.py` if the AI should prefer it. Remember the 6-tool budget.
+4. Rebuild + deploy: `gcloud builds submit --config=cloudbuild/images.yaml --region=us-central1 .`
+   then `gcloud run deploy mcp --image=$IMAGE_PREFIX/agent:latest --region=us-central1`.
+5. Check: `bash .claude/scripts/ops.sh ask "<question needing the tool>"`.
+6. Add an eval case in `evals/test_agent_evals.py`, a line in `commands.md`.

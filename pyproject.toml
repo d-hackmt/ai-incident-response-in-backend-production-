@@ -4,12 +4,13 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.165.0",
+    "google-auth[requests]>=2.63.7",
+    "google-cloud-firestore>=2.34.3",
     "httpx>=0.28.1",
     "langchain-mcp-adapters>=0.3.2",
     "langchain-openai>=1.8.5",
     "langgraph>=1.2.24",
     "mcp>=1.30.0",
-    "prometheus-client>=0.26.0",
     "uvicorn[standard]>=0.54.0",
 ]
 

@@ -1,36 +1,37 @@
-// Incident console: poll alerts, stream an investigation step by step, render the answer.
+// Incident console: auto-investigated incidents (from Firestore) + live manual questions.
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const bold = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
 const TOOL_LABELS = {
-  query_metrics: ["📊", "Checking metrics"],
-  container_status: ["🐳", "Checking containers"],
-  container_logs: ["📜", "Reading logs"],
+  query_metrics: ["📊", "Checking metrics (Cloud Monitoring)"],
+  service_status: ["☁️", "Checking services (Cloud Run + Cloud SQL)"],
+  recent_deploys: ["🚀", "Checking recent deploys"],
+  service_logs: ["📜", "Reading logs (Cloud Logging)"],
 };
+const STATUS = { queued: "⏳ queued", investigating: "🤖 investigating…", done: "✅ investigated" };
 let busy = false;
+let incidents = [];
 
-function ago(iso) {
-  const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000));
-  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+function ago(epochSeconds) {
+  const s = Math.max(0, Math.round(Date.now() / 1000 - epochSeconds));
+  return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)}m ago` : `${Math.floor(s / 3600)}h ago`;
 }
 
-async function refreshAlerts() {
-  const alerts = await fetch("/api/alerts").then((r) => r.json()).catch(() => null);
-  if (!alerts) return;
-  const firing = alerts.filter((a) => a.state === "firing");
-  $("status").className = `status ${firing.length ? "crit" : "ok"}`;
-  $("status-text").textContent = firing.length
-    ? `Incident · ${firing.length} alert${firing.length > 1 ? "s" : ""} firing`
-    : "ChaiCart · All systems normal";
-  $("alerts").innerHTML = alerts.length
-    ? alerts.map((a) => `
-      <div class="alert ${esc(a.severity)} ${esc(a.state)}">
-        <div class="top"><b>${esc(a.name)}</b><span class="pill">${a.state === "firing" ? esc(a.severity) : "pending"}</span></div>
-        <p>${esc(a.summary)}</p>
-        <div class="foot"><span class="muted small">${a.state} for ${ago(a.since)}</span>
-          <button class="btn primary" ${busy ? "disabled" : ""} data-alert="${esc(a.name)}" data-summary="${esc(a.summary)}">Investigate</button></div>
+async function refreshIncidents() {
+  incidents = await fetch("/api/incidents").then((r) => r.json()).catch(() => incidents);
+  const open = incidents.filter((i) => i.state === "open");
+  $("status").className = `status ${open.length ? "crit" : "ok"}`;
+  $("status-text").textContent = open.length
+    ? `Incident · ${open.length} open` : "ChaiCart · All systems normal";
+  $("alerts").innerHTML = incidents.length
+    ? incidents.map((i, n) => `
+      <div class="alert ${i.state === "open" ? "critical" : "resolved"}">
+        <div class="top"><b>${esc(i.title)}</b><span class="pill">${i.state === "open" ? "open" : "resolved"}</span></div>
+        <p>${esc(i.summary).slice(0, 140)}</p>
+        <div class="foot"><span class="muted small">${ago(i.started_at)} · ${STATUS[i.status] || ""}</span>
+          <button class="btn primary" data-incident="${n}" ${i.status === "done" ? "" : "disabled"}>View investigation</button></div>
       </div>`).join("")
-    : '<div class="calm"><span>✅</span>No active alerts.<br />ChaiCart is healthy.</div>';
+    : '<div class="calm"><span>✅</span>No incidents.<br />ChaiCart is healthy.</div>';
 }
 
 function addStep(html, running = false) {
@@ -50,21 +51,46 @@ function renderAnswer(text) {
   $("answer").hidden = false;
 }
 
-async function investigate(question) {
-  busy = true;
-  $("ask-btn").disabled = true;
+function startTimeline(label, question) {
   $("empty").hidden = true;
   $("answer").hidden = true;
   $("timeline").innerHTML = "";
+  $("elapsed").textContent = "";
   $("asked").hidden = false;
-  $("asked").innerHTML = `<span class="muted small">Question</span><br />${esc(question)}`;
-  let thinking = addStep('<span class="thinking">🤖 Thinking about where to look…</span>', true);
-  const pending = {};
+  $("asked").innerHTML = `<span class="muted small">${label}</span><br />${esc(question)}`;
+  return { pending: {}, thinking: null };
+}
+
+// One event from the agent (live stream or saved in Firestore) -> one UI update.
+function renderEvent(ev, ctx) {
+  ctx.thinking?.remove();
+  ctx.thinking = null;
+  if (ev.type === "tool_call") {
+    const [icon, label] = TOOL_LABELS[ev.tool] || ["🔧", ev.tool];
+    const target = ev.args.service ? ` · <b>${esc(ev.args.service)}</b>` : "";
+    const code = ev.args.promql ? `<code>${esc(ev.args.promql)}</code>` : "";
+    (ctx.pending[ev.tool] ||= []).push(addStep(`<div class="title">${icon} ${label}${target}</div>${code}`, true));
+  } else if (ev.type === "tool_result") {
+    const step = ctx.pending[ev.tool]?.shift() || addStep(`<div class="title">🔧 ${esc(ev.tool)}</div>`);
+    step.classList.remove("running");
+    step.insertAdjacentHTML("beforeend", `<details><summary>View evidence</summary><pre>${esc(ev.output)}</pre></details>`);
+  } else if (ev.type === "answer") {
+    renderAnswer(ev.text);
+  } else if (ev.type === "error") {
+    addStep(`<span class="error">❌ ${esc(ev.text)}</span>`);
+  } else if (ev.type === "done") {
+    $("elapsed").textContent = `completed in ${ev.seconds}s`;
+  }
+}
+
+async function ask(question) {
+  busy = true;
+  $("ask-btn").disabled = true;
+  const ctx = startTimeline("Question", question);
+  ctx.thinking = addStep('<span class="thinking">🤖 Thinking about where to look…</span>', true);
   try {
     const res = await fetch("/api/investigate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }),
     });
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -77,51 +103,42 @@ async function investigate(question) {
       buffer = lines.pop();
       for (const line of lines.filter(Boolean)) {
         const ev = JSON.parse(line);
-        thinking?.remove();
-        thinking = null;
-        if (ev.type === "tool_call") {
-          const [icon, label] = TOOL_LABELS[ev.tool] || ["🔧", ev.tool];
-          const detail = ev.args.promql || ev.args.service || "";
-          (pending[ev.tool] ||= []).push(addStep(`<div class="title">${icon} ${label}${ev.args.service ? ` of <b>${esc(ev.args.service)}</b>` : ""}</div>
-            ${detail && ev.args.promql ? `<code>${esc(detail)}</code>` : ""}`, true));
-        } else if (ev.type === "tool_result") {
-          const step = pending[ev.tool]?.shift() || addStep(`<div class="title">🔧 ${esc(ev.tool)}</div>`);
-          step.classList.remove("running");
-          step.insertAdjacentHTML("beforeend", `<details><summary>View evidence</summary><pre>${esc(ev.output)}</pre></details>`);
-          thinking = addStep('<span class="thinking">🤖 Analysing the evidence…</span>', true);
-        } else if (ev.type === "answer") {
-          renderAnswer(ev.text);
-        } else if (ev.type === "error") {
-          addStep(`<span class="error">❌ ${esc(ev.text)}</span>`);
-        } else if (ev.type === "done") {
-          $("elapsed").textContent = `completed in ${ev.seconds}s`;
-        }
+        renderEvent(ev, ctx);
+        if (ev.type === "tool_result") ctx.thinking = addStep('<span class="thinking">🤖 Analysing the evidence…</span>', true);
       }
     }
   } catch (err) {
     addStep(`<span class="error">❌ ${esc(err.message)}</span>`);
   } finally {
-    thinking?.remove();
+    ctx.thinking?.remove();
     busy = false;
     $("ask-btn").disabled = false;
-    refreshAlerts();
   }
 }
 
+function showIncident(i) {
+  const ctx = startTimeline("🚨 Auto-investigated alert", `${i.title}: ${i.summary}`);
+  (i.steps || []).forEach((ev) => renderEvent(ev, ctx));
+}
+
 $("alerts").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-alert]");
-  if (btn && !busy) investigate(`Alert "${btn.dataset.alert}" is firing: ${btn.dataset.summary}. Find the root cause.`);
+  const btn = e.target.closest("[data-incident]");
+  if (btn) showIncident(incidents[btn.dataset.incident]);
 });
 $("ask").addEventListener("submit", (e) => {
   e.preventDefault();
-  if (!busy) investigate($("question").value);
+  if (!busy) ask($("question").value);
 });
 $("answer").addEventListener("click", async (e) => {
   const vote = e.target.dataset.vote;
   if (!vote) return;
   await fetch(`/api/feedback/${vote}`, { method: "POST" });
-  e.target.parentElement.textContent = "Thanks — feedback recorded in Grafana 👍";
+  e.target.parentElement.textContent = "Thanks — feedback recorded in Cloud Logging 👍";
 });
 
-refreshAlerts();
-setInterval(refreshAlerts, 5000);
+fetch("/api/links").then((r) => r.json()).then((l) => {
+  $("shop-link").href = l.shop;
+  $("bifrost-link").href = l.bifrost;
+});
+refreshIncidents();
+setInterval(refreshIncidents, 5000);

@@ -8,7 +8,7 @@ Values below are the real ones from this build; change `PROJECT_ID` for your own
 # values used everywhere below (also in .env)
 export PROJECT_ID=system-design-1225-18032
 export PROJECT_NUMBER=555677989757
-export REGION=asia-south1
+export REGION=us-central1        # see 1.6: why Iowa
 export BILLING_ACCOUNT=XXXXXX-XXXXXX-XXXXXX   # from: gcloud billing accounts list
 ```
 
@@ -27,7 +27,7 @@ gcloud config set account you@example.com
 gcloud projects create $PROJECT_ID --name="system design"
 gcloud billing projects link $PROJECT_ID --billing-account=$BILLING_ACCOUNT
 gcloud config set project $PROJECT_ID
-gcloud config set compute/zone asia-south1-a
+gcloud config set compute/zone us-central1-a
 gcloud config set run/region $REGION
 ```
 
@@ -83,11 +83,11 @@ Request 1 × L4 (Cloud Quotas API — same as the "Edit quota" button in the con
 ```bash
 curl -X POST -H "Authorization: Bearer $(gcloud auth print-access-token)" \
   -H "Content-Type: application/json" \
-  "https://cloudquotas.googleapis.com/v1/projects/$PROJECT_ID/locations/global/quotaPreferences?quotaPreferenceId=cloudrun-l4-asia-south1" \
+  "https://cloudquotas.googleapis.com/v1/projects/$PROJECT_ID/locations/global/quotaPreferences?quotaPreferenceId=cloudrun-l4-us-central1" \
   -d '{
     "service": "run.googleapis.com",
     "quotaId": "NvidiaL4GpuAllocNoZonalRedundancyPerProjectRegion",
-    "dimensions": {"region": "asia-south1"},
+    "dimensions": {"region": "us-central1"},
     "quotaConfig": {"preferredValue": "1"},
     "justification": "One Ollama LLM instance on Cloud Run (scale to zero) for a course.",
     "contactEmail": "you@example.com"
@@ -95,6 +95,43 @@ curl -X POST -H "Authorization: Bearer $(gcloud auth print-access-token)" \
 
 # check status: grantedValue becomes "1" when approved
 curl -s -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-  "https://cloudquotas.googleapis.com/v1/projects/$PROJECT_ID/locations/global/quotaPreferences/cloudrun-l4-asia-south1"
+  "https://cloudquotas.googleapis.com/v1/projects/$PROJECT_ID/locations/global/quotaPreferences/cloudrun-l4-us-central1"
 ```
 > Lesson: GPUs are scarce — quota is a real production constraint. Plan for it days ahead.
+
+### 1.6 What really happened — and how we picked the region
+We first asked for a GPU in **Mumbai (asia-south1)**. Google said no in 2 seconds:
+`"stateDetail": "Quota request denied"`. New projects have no payment history, so Google
+is careful with GPUs. We asked again for **Iowa (us-central1)** → `"Quota request approved to 1"`.
+
+So we run **everything in us-central1**:
+
+| What we care about | Mumbai | Iowa (us-central1) |
+|---|---|---|
+| Close to Indian users (fast pages) | ✅ best | ❌ ~250 ms further |
+| Price | normal | ✅ among the cheapest regions |
+| GPU for our AI model | ❌ denied | ✅ approved |
+| Every service we need | ✅ | ✅ |
+
+> Lesson: picking a region is a trade-off. A real Indian shop would keep its website in
+> Mumbai for speed. For learning, cost and "can I get a GPU?" win — so Iowa.
+
+```bash
+gcloud config set run/region us-central1
+gcloud config set compute/zone us-central1-a
+```
+
+### 1.7 First GPU test: Ollama on Cloud Run
+```bash
+gcloud run deploy ollama --image=ollama/ollama:latest --region=$REGION \
+  --gpu=1 --gpu-type=nvidia-l4 --no-gpu-zonal-redundancy \
+  --cpu=4 --memory=16Gi --min-instances=0 --max-instances=1 --concurrency=4 \
+  --port=11434 --no-allow-unauthenticated \
+  --set-env-vars=OLLAMA_HOST=0.0.0.0:11434 --timeout=600
+
+# talk to it (it is private, so we send our identity token)
+URL=$(gcloud run services describe ollama --region=$REGION --format='value(status.url)')
+curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" $URL/api/version
+```
+> Lesson: `--min-instances=0` means **no GPU is running (and no bill) when nobody asks**.
+> The price: the first request waits while Google starts a GPU machine ("cold start").

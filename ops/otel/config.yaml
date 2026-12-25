@@ -1,0 +1,21 @@
+# A tiny "sidecar" helper that runs next to Bifrost in the same Cloud Run service.
+# Bifrost sends traces to it on localhost; it forwards them to Google Cloud Trace,
+# logging in with the service's own robot account (no keys needed).
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch: {}
+
+exporters:
+  googlecloud: {}
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [googlecloud]

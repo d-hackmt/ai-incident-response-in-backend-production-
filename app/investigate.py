@@ -5,7 +5,7 @@ import logging
 import time
 from collections.abc import AsyncIterator
 
-from app.metrics import INVESTIGATIONS, LATENCY
+from app.metrics import record
 
 log = logging.getLogger("agent")
 BLOCKED = "Blocked by input guardrail"
@@ -37,7 +37,5 @@ async def stream_investigation(agent, question: str) -> AsyncIterator[str]:
         log.exception("investigation failed")
         yield event("error", text=f"Agent failed: {exc}")
     elapsed = time.perf_counter() - start
-    INVESTIGATIONS.labels(outcome).inc()
-    LATENCY.observe(elapsed)
-    log.info("investigation outcome=%s seconds=%.1f", outcome, elapsed)
+    record("investigation", outcome=outcome, seconds=round(elapsed, 1))
     yield event("done", seconds=round(elapsed, 1))

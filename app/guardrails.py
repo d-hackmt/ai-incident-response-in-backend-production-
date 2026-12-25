@@ -7,7 +7,7 @@
 
 import re
 
-from app.metrics import GUARDRAIL_HITS
+from app.metrics import record
 
 SECRET_PATTERNS = [
     re.compile(r"(?<=://)[^:/\s]+:[^@\s]+(?=@)"),  # user:password in connection strings
@@ -27,7 +27,7 @@ def _sub(patterns: list[re.Pattern], text: str, label: str, kind: str) -> str:
     for pattern in patterns:
         text, hits = pattern.subn(label, text)
         if hits:
-            GUARDRAIL_HITS.labels(kind).inc(hits)
+            record("guardrail_hit", kind=kind, count=hits)
     return text
 
 
@@ -35,7 +35,7 @@ def is_injection(text: str) -> bool:
     """Input guard: True if the user's question tries to override the agent's instructions."""
     hit = any(p.search(text) for p in INJECTION_PATTERNS)
     if hit:
-        GUARDRAIL_HITS.labels("input_injection").inc()
+        record("guardrail_hit", kind="input_injection", count=1)
     return hit
 
 
@@ -45,7 +45,7 @@ def scrub_tool_output(text: str) -> str:
     lines = []
     for line in text.splitlines():  # drop the *whole* line: the rest of it is attacker text too
         if any(p.search(line) for p in INJECTION_PATTERNS):
-            GUARDRAIL_HITS.labels("tool_injection").inc()
+            record("guardrail_hit", kind="tool_injection", count=1)
             line = "[REMOVED: log line contained injected instructions]"
         lines.append(line)
     return "\n".join(lines)
@@ -56,7 +56,7 @@ def safe_answer(text: str) -> str:
     lines = []
     for line in text.splitlines():
         if DANGEROUS_COMMANDS.search(line):
-            GUARDRAIL_HITS.labels("dangerous_command").inc()
+            record("guardrail_hit", kind="dangerous_command", count=1)
             line = "[guardrail: destructive command removed — needs human approval]"
         lines.append(line)
     return "\n".join(lines)

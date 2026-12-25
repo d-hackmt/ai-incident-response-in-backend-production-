@@ -68,6 +68,8 @@ code, pre { font-family: "Cascadia Code", Consolas, monospace; }
 .alert p { margin: .3rem 0 .7rem; color: var(--muted); font-size: .88rem; }
 .pill { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; padding: .15rem .5rem; border-radius: 999px; background: rgba(251, 191, 36, .15); color: var(--warn); font-weight: 700; }
 .critical .pill { background: rgba(244, 63, 94, .18); color: #fda4af; }
+.resolved .pill { background: rgba(52, 211, 153, .15); color: var(--ok); }
+.resolved::before { background: var(--ok) !important; }
 .pending .pill { background: var(--glass-2); color: var(--muted); }
 .alert .foot { display: flex; justify-content: space-between; align-items: center; }
 .calm { text-align: center; padding: 1.6rem 1rem; color: var(--muted); }

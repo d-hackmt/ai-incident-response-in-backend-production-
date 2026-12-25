@@ -1,28 +1,27 @@
-"""MCP server: read-only investigation tools for the on-call agent.
+"""The AI agent's toolbox (an MCP server).
 
-Metrics come from Prometheus; container status and logs come from the Docker API
-(the same information an SRE gets from `docker ps` / `docker logs`).
+Four tools, the same four things a human engineer checks when something breaks:
+  1. query_metrics   -> "Are errors going up?"          (Cloud Monitoring)
+  2. service_status  -> "Is every part switched on?"    (Cloud Run + Cloud SQL)
+  3. recent_deploys  -> "Did someone change something?" (Cloud Run revisions)
+  4. service_logs    -> "What do the logs say?"         (Cloud Logging)
+All tools only READ. The AI can look, but it can never change anything.
 """
 
-import json
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-import httpx
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
-PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://localhost:9090")
-PROJECT = os.getenv("SHOP_PROJECT", "chaicart")  # docker compose project we watch
-MAX_CHARS = 4000  # keep tool output small: cheaper tokens, less room for injected text
+from mcp_server.gcp import PROJECT, REGION, get, post
 
-docker = httpx.Client(
-    transport=httpx.HTTPTransport(uds="/var/run/docker.sock"), base_url="http://docker"
-)
+MAX_CHARS = 4000  # keep answers short: cheaper for the AI, and less room for tricks
+RUN = f"https://run.googleapis.com/v2/projects/{PROJECT}/locations/{REGION}/services"
 mcp = FastMCP(
     "oncall-tools",
     host="0.0.0.0",
-    port=8002,
+    port=int(os.getenv("PORT", "8002")),
     stateless_http=True,
     transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
 )
@@ -30,63 +29,69 @@ mcp = FastMCP(
 
 @mcp.tool()
 def query_metrics(promql: str) -> str:
-    """Run a PromQL query against Prometheus. Useful queries for the ChaiCart shop:
-    - error ratio: sum(rate(shop_requests_total{status=~"5.."}[1m])) / sum(rate(shop_requests_total[1m]))
-    - errors by endpoint: sum by (endpoint, status) (rate(shop_requests_total{status=~"5.."}[1m]))
-    - p95 latency: histogram_quantile(0.95, sum by (le, endpoint) (rate(shop_request_latency_seconds_bucket[1m])))
-    - is the shop API reachable: up{job="shop"}
+    """Run a PromQL query on Cloud Monitoring. Cloud Run metrics lag 1-3 minutes. Useful queries:
+    - 5xx rate per service: sum by (service_name) (rate(run_googleapis_com:request_count{response_code_class="5xx"}[5m]))
+    - all requests per service: sum by (service_name) (rate(run_googleapis_com:request_count[5m]))
+    - p95 latency ms: histogram_quantile(0.95, sum by (le, service_name) (rate(run_googleapis_com:request_latencies_bucket[5m])))
+    - instances: sum by (service_name) (run_googleapis_com:container_instance_count)
     """
-    data = httpx.get(f"{PROMETHEUS_URL}/api/v1/query", params={"query": promql}, timeout=10).json()
-    if data.get("status") != "success":
-        return f"query failed: {data.get('error')}"
-    rows = [f"{r['metric']} = {float(r['value'][1]):.3f}" for r in data["data"]["result"]]
-    return "\n".join(rows)[:MAX_CHARS] or "no data"
-
-
-def _containers() -> list[dict]:
-    label = f"com.docker.compose.project={PROJECT}"
-    params = {"all": "true", "filters": json.dumps({"label": [label]})}
-    return docker.get("/containers/json", params=params).json()
+    url = f"https://monitoring.googleapis.com/v1/projects/{PROJECT}/location/global/prometheus/api/v1/query"
+    rows = get(url, query=promql)["data"]["result"]
+    lines = [f"{r['metric']} = {float(r['value'][1]):.3f}" for r in rows]
+    return "\n".join(lines)[:MAX_CHARS] or "no data"
 
 
 @mcp.tool()
-def container_status() -> str:
-    """List the shop's containers with state and uptime (e.g. 'Exited 2 minutes ago',
-    'Up 30 seconds' = recently restarted or redeployed)."""
-    rows = [
-        f"{c['Labels']['com.docker.compose.service']} (container {c['Names'][0].strip('/')}):"
-        f" {c['State']} ({c['Status']})"
-        for c in _containers()
-    ]
-    return "\n".join(sorted(rows))
+def service_status() -> str:
+    """Is every part of ChaiCart switched on? Shows each Cloud Run service (ready or not,
+    which version) and the Cloud SQL database (RUNNABLE = up, STOPPED or NEVER = down)."""
+    lines = []
+    for svc in get(RUN).get("services", []):
+        name, cond = svc["name"].split("/")[-1], svc.get("terminalCondition", {})
+        revision = svc.get("latestReadyRevision", "").split("/")[-1]
+        lines.append(f"cloud run {name}: {cond.get('state')} (revision {revision})")
+    sql = get(f"https://sqladmin.googleapis.com/v1/projects/{PROJECT}/instances")
+    for db in sql.get("items", []):
+        policy = db["settings"].get("activationPolicy")
+        lines.append(f"cloud sql {db['name']}: {db['state']} (activation {policy})")
+    return "\n".join(lines)
 
 
-def _read_logs(container_id: str, **params) -> list[str]:
-    raw = docker.get(
-        f"/containers/{container_id}/logs", params={"stdout": 1, "stderr": 1, **params}
+@mcp.tool()
+def recent_deploys(service: str) -> str:
+    """The last 3 versions of a Cloud Run service: when each went live and its settings.
+    Very often, something broke because a setting changed just before."""
+    revs = get(f"{RUN}/{service}/revisions").get("revisions", [])
+    revs.sort(key=lambda r: r["createTime"], reverse=True)
+    lines = []
+    for rev in revs[:3]:
+        env = rev["containers"][0].get("env", [])
+        config = ", ".join(f"{e['name']}={e['value']}" for e in env if "value" in e)
+        lines.append(f"{rev['createTime'][:19]}Z {rev['name'].split('/')[-1]}: {config}")
+    return "\n".join(lines) or f"no revisions for '{service}'"
+
+
+@mcp.tool()
+def service_logs(service: str, minutes: int = 15) -> str:
+    """The latest log lines (newest last) of one service: shop-api or payments."""
+    since = (datetime.now(UTC) - timedelta(minutes=min(minutes, 60))).isoformat()
+    log_filter = (
+        f'resource.type="cloud_run_revision" AND resource.labels.service_name="{service}"'
+        f' AND timestamp>="{since}" AND NOT httpRequest:*'
     )
-    out, data, i = [], raw.content, 0
-    while i + 8 <= len(data):  # Docker multiplexed stream: 8-byte header + payload
-        size = int.from_bytes(data[i + 4 : i + 8], "big")
-        out.append(data[i + 8 : i + 8 + size].decode(errors="replace"))
-        i += 8 + size
-    return "".join(out).splitlines()
-
-
-@mcp.tool()
-def container_logs(service: str) -> str:
-    """Logs of one shop service (shop-api, payments, db, customer-bot): the startup lines of the
-    current run (they show the deployed config) plus the most recent lines."""
-    match = [c for c in _containers() if c["Labels"]["com.docker.compose.service"] == service]
-    if not match:
-        return f"no container for service '{service}'"
-    cid = match[0]["Id"]
-    started = docker.get(f"/containers/{cid}/json").json()["State"]["StartedAt"]
-    since = int(datetime.fromisoformat(started[:19]).replace(tzinfo=UTC).timestamp())
-    startup = _read_logs(cid, since=since)[:5]
-    recent = _read_logs(cid, tail=40)
-    text = "=== startup ===\n" + "\n".join(startup) + "\n=== recent ===\n" + "\n".join(recent)
-    return text[-MAX_CHARS:]
+    body = {
+        "resourceNames": [f"projects/{PROJECT}"],
+        "filter": log_filter,
+        "orderBy": "timestamp desc",
+        "pageSize": 40,
+    }
+    entries = post("https://logging.googleapis.com/v2/entries:list", body).get("entries", [])
+    lines = [
+        f"{e['timestamp'][11:19]} {e.get('severity', 'DEFAULT')} "
+        f"{e.get('textPayload') or e.get('jsonPayload', {}).get('message', '')}".rstrip()
+        for e in reversed(entries)
+    ]
+    return "\n".join(lines)[-MAX_CHARS:] or "no logs"
 
 
 if __name__ == "__main__":

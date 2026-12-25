@@ -1,13 +1,16 @@
-"""Prometheus metrics for the agent. LLM tokens/cost/cache come from Bifrost's own /metrics."""
+"""How the agent reports what it is doing.
 
-from prometheus_client import Counter, Histogram
+Every time something happens (a tool is used, a guardrail stops something, an
+investigation finishes) we print one JSON line. Cloud Logging keeps it, and a
+"log-based metric" counts these lines so we can draw charts and set alerts.
+So: print a line -> Google counts it -> chart -> alert. No extra server needed.
+"""
 
-INVESTIGATIONS = Counter("agent_investigations_total", "Investigations by outcome", ["outcome"])
-LATENCY = Histogram(
-    "agent_latency_seconds",
-    "End-to-end investigation time",
-    buckets=(1, 2, 5, 10, 20, 40, 80),
-)
-TOOL_CALLS = Counter("agent_tool_calls_total", "MCP tool calls requested by the LLM", ["tool"])
-GUARDRAIL_HITS = Counter("guardrail_hits_total", "Guardrail interventions", ["kind"])
-FEEDBACK = Counter("agent_feedback_total", "User thumbs up/down", ["vote"])
+import json
+import sys
+
+
+def record(event: str, **fields) -> None:
+    """Emit one telemetry event, e.g. record("tool_call", tool="service_logs")."""
+    line = {"severity": "INFO", "message": event, "event": event, **fields}
+    print(json.dumps(line), file=sys.stdout, flush=True)

@@ -25,7 +25,7 @@ def connect() -> psycopg.Connection:
 
 def init_db() -> None:
     """Create tables and seed the menu. Waits for Postgres on first boot."""
-    for _ in range(30):
+    for _ in range(10):  # try for about 30 seconds, then give up
         try:
             with connect() as conn:
                 conn.execute(

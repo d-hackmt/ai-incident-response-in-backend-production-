@@ -18,7 +18,7 @@
   <main class="layout">
     <section class="col">
       <div class="glass panel">
-        <div class="panel-head"><h2>🚨 Live alerts</h2><span class="muted small">from Prometheus · every 5 s</span></div>
+        <div class="panel-head"><h2>🚨 Incidents</h2><span class="muted small">auto-investigated · every 5 s</span></div>
         <div id="alerts" class="alerts"></div>
       </div>
 
@@ -35,9 +35,9 @@
       <div class="panel-head"><h2>🔎 Investigation</h2><span id="elapsed" class="muted small"></span></div>
       <div id="empty" class="empty">
         <div class="steps">
-          <div><span>💥</span><b>Something breaks</b><small>a container dies, a bad config ships, traffic spikes</small></div>
-          <div><span>🚨</span><b>An alert fires</b><small>Prometheus watches ChaiCart's metrics</small></div>
-          <div><span>🤖</span><b>The agent investigates</b><small>metrics → containers → logs → root cause</small></div>
+          <div><span>💥</span><b>Something breaks</b><small>a database stops, a bad config ships, traffic spikes</small></div>
+          <div><span>🚨</span><b>An alert fires</b><small>Cloud Monitoring → Pub/Sub → the agent</small></div>
+          <div><span>🤖</span><b>The agent investigates</b><small>metrics → services → deploys → logs → root cause</small></div>
         </div>
       </div>
       <p id="asked" class="asked" hidden></p>
@@ -47,12 +47,12 @@
   </main>
 
   <section class="tools">
-    <a class="glass tile" href="http://localhost:8001" target="_blank"><span>☕</span><b>ChaiCart</b><small>The production shop</small></a>
-    <a class="glass tile" href="http://localhost:3000/d/aioncall" target="_blank"><span>📈</span><b>Grafana</b><small>Metrics dashboard</small></a>
-    <a class="glass tile" href="http://localhost:8081" target="_blank"><span>🌉</span><b>Bifrost</b><small>LLM request logs</small></a>
-    <a class="glass tile" href="http://localhost:16686" target="_blank"><span>🧵</span><b>Jaeger</b><small>LLM traces</small></a>
-    <a class="glass tile" href="http://localhost:9090/alerts" target="_blank"><span>🔥</span><b>Prometheus</b><small>Alert rules</small></a>
-    <a class="glass tile" href="http://localhost:8088/job/aioncall" target="_blank"><span>🚀</span><b>Jenkins</b><small>CI/CD pipeline</small></a>
+    <a class="glass tile" id="shop-link" href="#" target="_blank"><span>☕</span><b>ChaiCart</b><small>The production shop</small></a>
+    <a class="glass tile" href="https://console.cloud.google.com/monitoring/dashboards" target="_blank"><span>📈</span><b>Monitoring</b><small>Dashboards & alerts</small></a>
+    <a class="glass tile" href="https://console.cloud.google.com/logs/query" target="_blank"><span>📜</span><b>Logging</b><small>All service logs</small></a>
+    <a class="glass tile" href="https://console.cloud.google.com/traces/list" target="_blank"><span>🧵</span><b>Trace</b><small>LLM traces</small></a>
+    <a class="glass tile" id="bifrost-link" href="#" target="_blank"><span>🌉</span><b>Bifrost</b><small>LLM gateway logs</small></a>
+    <a class="glass tile" href="https://console.cloud.google.com/cloud-build/builds" target="_blank"><span>🚀</span><b>Cloud Build</b><small>CI/CD + eval gate</small></a>
   </section>
 
   <script src="app.js"></script>

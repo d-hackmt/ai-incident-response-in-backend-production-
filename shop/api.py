@@ -1,4 +1,7 @@
-"""ChaiCart shop API + storefront. A normal web shop — it knows nothing about AI."""
+"""ChaiCart: the shop website and its API.
+
+A normal online shop. It knows nothing about the AI that watches it.
+"""
 
 import os
 import time
@@ -8,7 +11,7 @@ import httpx
 import psycopg
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from observability import instrument, setup_logging
+from observability import setup_logging
 from pydantic import BaseModel, Field
 
 RELEASE = os.getenv("RELEASE", "v1.0")
@@ -24,11 +27,13 @@ if not PRODUCT_CACHE:
 if DEBUG:
     log.warning("DEBUG logging enabled: sensitive data may be written to logs")
 log.debug("config db_url=%s payments_url=%s", db.DB_URL, PAYMENTS_URL)
-db.init_db()
+try:
+    db.init_db()
+except RuntimeError as exc:  # the database is down: start anyway, show a friendly error
+    log.error("could not reach the database at startup: %s", exc)
 cache: dict = {"products": None, "at": 0.0}
 
 app = FastAPI(title="ChaiCart")
-instrument(app)
 
 
 def products() -> list[dict]:

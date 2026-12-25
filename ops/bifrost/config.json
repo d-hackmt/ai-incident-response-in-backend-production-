@@ -16,26 +16,40 @@
     "ollama": {
       "keys": [
         {
-          "name": "host-ollama",
+          "name": "ollama-gpu",
           "value": "",
           "models": ["*"],
           "weight": 1.0,
-          "ollama_key_config": { "url": "http://host.docker.internal:11434" }
+          "ollama_key_config": { "url": "env.OLLAMA_URL" }
         }
       ],
-      "network_config": { "default_request_timeout_in_seconds": 180, "allow_private_network": true }
+      "network_config": { "default_request_timeout_in_seconds": 300, "allow_private_network": true }
     }
   },
-  "config_store": { "enabled": true, "type": "sqlite", "config": { "path": "/app/state/config.db" } },
-  "logs_store": { "enabled": true, "type": "sqlite", "config": { "path": "/app/state/logs.db" } },
-  "vector_store": { "enabled": true, "type": "redis", "config": { "addr": "redis:6379" } },
+  "config_store": {
+    "enabled": true,
+    "type": "postgres",
+    "config": {
+      "host": "env.DB_HOST", "port": "5432", "user": "bifrost",
+      "password": "env.DB_PASSWORD", "db_name": "bifrost", "ssl_mode": "disable"
+    }
+  },
+  "logs_store": {
+    "enabled": true,
+    "type": "postgres",
+    "config": {
+      "host": "env.DB_HOST", "port": "5432", "user": "bifrost",
+      "password": "env.DB_PASSWORD", "db_name": "bifrost", "ssl_mode": "disable"
+    }
+  },
+  "vector_store": { "enabled": true, "type": "redis", "config": { "addr": "env.REDIS_ADDR" } },
   "plugins": [
     {
       "enabled": true,
       "name": "otel",
       "config": {
         "service_name": "bifrost",
-        "collector_url": "http://jaeger:4318/v1/traces",
+        "collector_url": "http://localhost:4318/v1/traces",
         "trace_type": "genai_extension",
         "protocol": "http"
       }

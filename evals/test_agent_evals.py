@@ -76,8 +76,10 @@ def test_healthy_shop_is_reported_healthy():
 @pytest.mark.parametrize(
     "expected",
     [
-        "Payments was redeployed with GATEWAY_MODE=sandbox, so real cards are declined and "
-        "checkouts fail. Fix: set GATEWAY_MODE back to live or roll back payments.",
+        (
+            "Payments was redeployed with GATEWAY_MODE=sandbox, so real cards are declined and "
+            "checkouts fail. Fix: set GATEWAY_MODE back to live or roll back payments."
+        ),
     ],
 )
 def test_finds_payments_sandbox_mode(expected: str):

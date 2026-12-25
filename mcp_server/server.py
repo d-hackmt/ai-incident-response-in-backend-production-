@@ -16,7 +16,7 @@ from requests import HTTPError
 
 from mcp_server.gcp import PROJECT, REGION, get, post
 
-MAX_CHARS = 4000  # keep answers short: cheaper for the AI, and less room for tricks
+MAX_CHARS = 6000  # keep answers short: cheaper for the AI, and less room for tricks
 RUN = f"https://run.googleapis.com/v2/projects/{PROJECT}/locations/{REGION}/services"
 mcp = FastMCP(
     "oncall-tools",
@@ -76,7 +76,7 @@ def recent_deploys(service: str) -> str:
 
 @mcp.tool()
 def service_logs(service: str) -> str:
-    """The latest 40 log lines (with times, newest last) of one service: shop-api or payments."""
+    """The latest 80 log lines (with times, newest last) of one service: shop-api or payments."""
     log_filter = (
         f'resource.type="cloud_run_revision" AND resource.labels.service_name="{service}"'
         " AND NOT httpRequest:*"
@@ -85,7 +85,7 @@ def service_logs(service: str) -> str:
         "resourceNames": [f"projects/{PROJECT}"],
         "filter": log_filter,
         "orderBy": "timestamp desc",
-        "pageSize": 40,
+        "pageSize": 80,
     }
     entries = post("https://logging.googleapis.com/v2/entries:list", body).get("entries", [])
     lines = [

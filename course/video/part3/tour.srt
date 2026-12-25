@@ -1,0 +1,555 @@
+1
+00:00:00,400 --> 00:00:01,513
+Part three.
+
+2
+00:00:01,533 --> 00:00:03,980
+Let us build it, on Google Cloud.
+
+3
+00:00:04,999 --> 00:00:06,286
+Here is our plan.
+
+4
+00:00:06,306 --> 00:00:07,609
+Seven steps.
+
+5
+00:00:08,599 --> 00:00:12,293
+Step 1, a project, with its services switched on.
+
+6
+00:00:12,313 --> 00:00:15,910
+Step 2, we choose a region, and think about cost.
+
+7
+00:00:15,930 --> 00:00:19,234
+Step 3, one robot account for each service.
+
+8
+00:00:19,254 --> 00:00:21,854
+Step 4, a private network.
+
+9
+00:00:21,874 --> 00:00:25,205
+Step 5, our app images, and the data layer.
+
+10
+00:00:25,225 --> 00:00:28,795
+Step 6, we put the shop and the AI online.
+
+11
+00:00:28,815 --> 00:00:32,911
+And Step 7, eyes and ears: alerts and dashboards.
+
+12
+00:00:33,919 --> 00:00:37,493
+In Google Cloud, everything lives inside a project.
+
+13
+00:00:37,513 --> 00:00:41,802
+Think of it as a big box, that holds all our services, and the bill.
+
+14
+00:00:41,822 --> 00:00:44,362
+We create one, called system design.
+
+15
+00:00:45,359 --> 00:00:47,417
+Then we link a billing account to it.
+
+16
+00:00:47,437 --> 00:00:49,505
+No billing, no cloud.
+
+17
+00:00:49,525 --> 00:00:51,480
+Google needs to know who pays.
+
+18
+00:00:52,479 --> 00:00:55,441
+Now, a surprise for many beginners.
+
+19
+00:00:55,461 --> 00:00:59,683
+Every Google Cloud service is switched off, until you turn it on.
+
+20
+00:00:59,703 --> 00:01:03,008
+So we switch on everything we need, in one command.
+
+21
+00:01:03,028 --> 00:01:09,145
+Cloud Run, Cloud SQL, Pub/Sub, Secret Manager, Monitoring, and more.
+
+22
+00:01:10,159 --> 00:01:12,230
+Here they are, in the console.
+
+23
+00:01:12,250 --> 00:01:15,149
+This page lists every service we switched on.
+
+24
+00:01:16,159 --> 00:01:18,709
+And it even shows how much each one is used.
+
+25
+00:01:18,729 --> 00:01:23,836
+Cloud Build, Logging, Cloud Run... all busy, building our system.
+
+26
+00:01:24,839 --> 00:01:26,777
+Next, a budget alert.
+
+27
+00:01:26,797 --> 00:01:29,317
+And look... our very first error.
+
+28
+00:01:29,337 --> 00:01:30,075
+Why?
+
+29
+00:01:30,095 --> 00:01:34,583
+Because our billing account uses Indian rupees, and we asked for dollars.
+
+30
+00:01:34,603 --> 00:01:37,981
+Real projects are full of small surprises like this.
+
+31
+00:01:38,999 --> 00:01:42,480
+So we ask for two thousand five hundred rupees instead.
+
+32
+00:01:42,500 --> 00:01:47,414
+Now Google will email us at fifty, ninety, and one hundred percent.
+
+33
+00:01:47,434 --> 00:01:50,499
+But remember... a budget only sends an email.
+
+34
+00:01:50,519 --> 00:01:52,148
+It does not stop spending.
+
+35
+00:01:52,168 --> 00:01:54,495
+So always clean up after a demo.
+
+36
+00:01:55,479 --> 00:01:56,540
+Step 2.
+
+37
+00:01:56,560 --> 00:01:58,149
+Where should our system live?
+
+38
+00:01:58,169 --> 00:02:01,108
+Google Cloud has regions all over the world.
+
+39
+00:02:02,119 --> 00:02:03,512
+Speed...
+
+40
+00:02:03,532 --> 00:02:07,754
+Mumbai is closer to Indian users, so pages load faster.
+
+41
+00:02:07,774 --> 00:02:09,204
+Price...
+
+42
+00:02:09,224 --> 00:02:13,619
+Iowa, called us-central1, is one of the cheapest regions.
+
+43
+00:02:13,639 --> 00:02:18,539
+GPU... we asked for a GPU in Mumbai, and Google said no.
+
+44
+00:02:18,559 --> 00:02:20,972
+In Iowa, Google said yes.
+
+45
+00:02:20,992 --> 00:02:25,627
+Choice... for a real Indian shop, we would keep the website in Mumbai.
+
+46
+00:02:25,647 --> 00:02:28,339
+But for learning, cheap and simple wins.
+
+47
+00:02:28,359 --> 00:02:31,032
+So everything goes to us-central1.
+
+48
+00:02:32,039 --> 00:02:33,924
+Here is that GPU story.
+
+49
+00:02:33,944 --> 00:02:37,741
+We first tried to run our own AI model, on a GPU.
+
+50
+00:02:37,761 --> 00:02:40,746
+A brand new project gets zero GPUs.
+
+51
+00:02:40,766 --> 00:02:42,468
+So Google refused.
+
+52
+00:02:43,479 --> 00:02:45,870
+We asked Google for one GPU.
+
+53
+00:02:45,890 --> 00:02:47,452
+Mumbai... denied.
+
+54
+00:02:47,472 --> 00:02:49,167
+Iowa... approved.
+
+55
+00:02:49,187 --> 00:02:51,521
+Lesson: GPUs are rare.
+
+56
+00:02:51,541 --> 00:02:54,440
+Real teams ask for them days before they need them.
+
+57
+00:02:55,439 --> 00:02:58,109
+Getting the GPU made us think about cost.
+
+58
+00:02:58,129 --> 00:03:00,855
+And this is a real system design decision.
+
+59
+00:03:01,840 --> 00:03:09,070
+Own GPU... we pay for every second the machine is awake, we need quota, and our images become huge.
+
+60
+00:03:09,090 --> 00:03:15,932
+Gemini... we pay only for the words we send, there is nothing to set up, and we get Google's best models.
+
+61
+00:03:15,952 --> 00:03:17,368
+Our pick...
+
+62
+00:03:17,388 --> 00:03:18,285
+Gemini.
+
+63
+00:03:18,305 --> 00:03:22,594
+Remember the quick maths: only about thirty five AI calls a day.
+
+64
+00:03:22,614 --> 00:03:28,146
+For that, an API is much cheaper, and simpler, than our own GPU.
+
+65
+00:03:29,159 --> 00:03:30,273
+Step 3.
+
+66
+00:03:30,293 --> 00:03:32,853
+Every service gets its own robot account.
+
+67
+00:03:32,873 --> 00:03:36,177
+In Google Cloud, this is called a service account.
+
+68
+00:03:36,197 --> 00:03:39,262
+And each robot gets only the permissions it needs.
+
+69
+00:03:39,282 --> 00:03:42,707
+Look at the AI's toolbox, the M C P robot.
+
+70
+00:03:42,727 --> 00:03:46,483
+It can view metrics, view logs, and view services.
+
+71
+00:03:46,503 --> 00:03:47,613
+Only view.
+
+72
+00:03:47,633 --> 00:03:48,857
+Never change.
+
+73
+00:03:49,879 --> 00:03:51,432
+Here they are in the console.
+
+74
+00:03:51,452 --> 00:03:57,130
+One robot for the shop, one for the agent, one for its tools, and one for Bifrost.
+
+75
+00:03:58,159 --> 00:04:01,015
+This idea has a name: least privilege.
+
+76
+00:04:01,035 --> 00:04:04,466
+If one service is ever hacked, the damage stays small.
+
+77
+00:04:05,479 --> 00:04:06,659
+Step 4.
+
+78
+00:04:06,680 --> 00:04:08,348
+Our own private network.
+
+79
+00:04:08,368 --> 00:04:11,034
+Think of it as private roads inside Google.
+
+80
+00:04:11,055 --> 00:04:14,638
+The database and the cache will live only on these roads.
+
+81
+00:04:14,658 --> 00:04:16,633
+They have no public address.
+
+82
+00:04:16,653 --> 00:04:19,578
+Nobody on the internet can even knock on their door.
+
+83
+00:04:20,600 --> 00:04:26,118
+And here is our network, called aioncall V P C, with its one subnet in our region.
+
+84
+00:04:27,080 --> 00:04:28,246
+Step 5.
+
+85
+00:04:28,266 --> 00:04:29,629
+Our app images.
+
+86
+00:04:29,649 --> 00:04:31,730
+We do not build them on our laptop.
+
+87
+00:04:31,750 --> 00:04:38,386
+Cloud Build builds them for us, in the cloud, all at the same time, and stores them in Artifact Registry.
+
+88
+00:04:39,400 --> 00:04:40,792
+Then the data layer.
+
+89
+00:04:40,812 --> 00:04:47,880
+A Postgres database, a fast Valkey cache, Firestore for the AI's reports... and all the passwords.
+
+90
+00:04:47,900 --> 00:04:49,117
+Look closely.
+
+91
+00:04:49,137 --> 00:04:53,784
+The passwords are made by the script, and stored straight into Secret Manager.
+
+92
+00:04:53,804 --> 00:04:57,235
+No human ever sees them, and they are never in our code.
+
+93
+00:04:58,240 --> 00:05:00,590
+Here is our database, in Cloud SQL.
+
+94
+00:05:00,610 --> 00:05:02,325
+Look at these two columns.
+
+95
+00:05:03,319 --> 00:05:05,816
+Public IP address... empty.
+
+96
+00:05:05,836 --> 00:05:10,710
+Private IP address... ten dot twenty one dot thirty two dot three.
+
+97
+00:05:10,730 --> 00:05:14,812
+The database can only be reached from inside our private network.
+
+98
+00:05:15,800 --> 00:05:17,644
+And here are our four secrets.
+
+99
+00:05:17,664 --> 00:05:24,606
+Two passwords for Bifrost, the database address with its password, and a secret word for our alert mailbox.
+
+100
+00:05:25,639 --> 00:05:26,939
+Step 6.
+
+101
+00:05:26,959 --> 00:05:29,519
+We put the shop online, on Cloud Run.
+
+102
+00:05:29,539 --> 00:05:32,112
+Cloud Run takes our image, and runs it.
+
+103
+00:05:32,132 --> 00:05:36,919
+It adds more copies when many customers come, and removes them when it is quiet.
+
+104
+00:05:37,959 --> 00:05:39,858
+Here are all five services.
+
+105
+00:05:39,878 --> 00:05:44,931
+Shop API, payments, the agent, its tools, and Bifrost.
+
+106
+00:05:45,959 --> 00:05:47,352
+And look at this column.
+
+107
+00:05:47,372 --> 00:05:50,717
+Payments and the M C P tools say, internal.
+
+108
+00:05:50,737 --> 00:05:52,751
+They have no public door at all.
+
+109
+00:05:52,771 --> 00:05:55,032
+Only our own services can call them.
+
+110
+00:05:56,039 --> 00:05:57,991
+Next, the AI side.
+
+111
+00:05:58,011 --> 00:06:00,065
+And... another real error.
+
+112
+00:06:00,085 --> 00:06:01,727
+Bifrost did not start.
+
+113
+00:06:01,747 --> 00:06:02,485
+Why?
+
+114
+00:06:02,505 --> 00:06:06,355
+When Bifrost starts, it downloads a price list from the internet.
+
+115
+00:06:06,375 --> 00:06:11,814
+But we had sent all its traffic into our private network, which has no exit to the internet.
+
+116
+00:06:12,839 --> 00:06:18,660
+The fix: send only private traffic through our network, and let everything else go out normally.
+
+117
+00:06:18,680 --> 00:06:22,530
+Now Bifrost, the tools, and the agent are all online.
+
+118
+00:06:22,550 --> 00:06:24,605
+Every bug we hit is a lesson.
+
+119
+00:06:24,625 --> 00:06:26,766
+That is why we kept them in this course.
+
+120
+00:06:27,799 --> 00:06:28,993
+Step 7.
+
+121
+00:06:29,013 --> 00:06:30,283
+Eyes and ears.
+
+122
+00:06:30,303 --> 00:06:37,995
+We create counters from the agent's logs, a dashboard, and the Pub/Sub mailbox, that delivers alerts to our agent.
+
+123
+00:06:38,015 --> 00:06:40,509
+And look at the end... one more error!
+
+124
+00:06:40,529 --> 00:06:47,065
+We tried to give Cloud Monitoring's robot permission to use our mailbox, but that robot did not exist yet.
+
+125
+00:06:47,085 --> 00:06:51,234
+Google only creates it, when you make your first notification channel.
+
+126
+00:06:52,239 --> 00:06:56,837
+So we changed the order: first the notification channel, then the permission.
+
+127
+00:06:56,857 --> 00:06:57,794
+It worked.
+
+128
+00:06:57,814 --> 00:07:00,361
+And finally, three alert rules.
+
+129
+00:07:00,381 --> 00:07:04,297
+Shop errors, shop slow, and secret leaked in logs.
+
+130
+00:07:04,317 --> 00:07:06,771
+Each one is connected to the mailbox.
+
+131
+00:07:06,791 --> 00:07:09,769
+So when an alert fires... the AI wakes up.
+
+132
+00:07:10,799 --> 00:07:12,724
+Here they are in Cloud Monitoring.
+
+133
+00:07:12,744 --> 00:07:18,023
+Three rules, written in PromQL, the same query language many teams already know.
+
+134
+00:07:19,039 --> 00:07:20,073
+And that is it.
+
+135
+00:07:20,093 --> 00:07:22,966
+Our whole system is built, step by step.
+
+136
+00:07:23,959 --> 00:07:32,174
+We met real errors along the way: rupees instead of dollars, a refused GPU, and a gateway with no road to the internet.
+
+137
+00:07:32,194 --> 00:07:33,663
+And we fixed each one.
+
+138
+00:07:33,683 --> 00:07:36,097
+In Part 4, the fun part.
+
+139
+00:07:36,117 --> 00:07:40,705
+We break the shop again... and this time, the AI responders are watching.

@@ -15,3 +15,10 @@ __pycache__/
 
 # Demo recordings (large binaries — share via YouTube/Drive/GitHub Releases instead)
 videos/
+
+# Video render outputs and caches (rebuild with course/video/tour.py + assemble.py)
+course/video/**/build/
+course/video/**/*.mp4
+course/video/**/*.mp3
+course/video/**/sheet.jpg
+course/video/concat.txt

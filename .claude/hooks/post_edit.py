@@ -12,7 +12,7 @@ event = json.load(sys.stdin)
 path = Path(event.get("tool_input", {}).get("file_path", ""))
 
 project = Path(os.environ.get("CLAUDE_PROJECT_DIR", Path.cwd())).resolve()
-in_project = path.resolve().is_relative_to(project)
+in_project = path.resolve().is_relative_to(project) and "course" not in path.parts  # films = content
 if path.suffix == ".py" and path.exists() and in_project:
     subprocess.run(["uv", "run", "ruff", "format", "-q", str(path)], check=False)
     subprocess.run(["uv", "run", "ruff", "check", "--fix", "-q", str(path)], check=False)

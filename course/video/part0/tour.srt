@@ -1,0 +1,79 @@
+1
+00:00:00,400 --> 00:00:02,554
+Hello everyone, and welcome.
+
+2
+00:00:03,520 --> 00:00:10,019
+In this crash course, we will learn system design... by solving a real problem, for a real kind of client.
+
+3
+00:00:10,039 --> 00:00:17,140
+We will take a small online shop, find out why it breaks, and design a system that fixes it... with the help of AI.
+
+4
+00:00:18,160 --> 00:00:20,097
+Everything you will see is real.
+
+5
+00:00:20,117 --> 00:00:24,619
+Real cloud services, real errors, and real answers from the AI.
+
+6
+00:00:24,639 --> 00:00:30,024
+The video is made from screenshots and terminal output, that we captured while we built it.
+
+7
+00:00:31,040 --> 00:00:32,698
+Here is our plan for today.
+
+8
+00:00:32,718 --> 00:00:35,497
+We will go slowly, one part at a time.
+
+9
+00:00:36,479 --> 00:00:40,718
+In Part 1, we learn what system design is, and why we need it.
+
+10
+00:00:40,738 --> 00:00:44,468
+Then we meet our client, and see their problem with our own eyes.
+
+11
+00:00:44,488 --> 00:00:48,790
+In Part 2, we design our solution, and draw the architecture.
+
+12
+00:00:48,810 --> 00:00:53,298
+In Part 3, we build it on Google Cloud, one piece at a time.
+
+13
+00:00:53,318 --> 00:00:59,727
+And in Part 4, we watch the AI responders at work, and talk about cost, and safe releases.
+
+14
+00:01:00,719 --> 00:01:03,326
+One small rule, before we start.
+
+15
+00:01:04,279 --> 00:01:07,135
+Everything in this course runs on Google Cloud.
+
+16
+00:01:07,155 --> 00:01:12,840
+We type our commands in Cloud Shell, the terminal that lives inside the Google Cloud website.
+
+17
+00:01:12,860 --> 00:01:16,224
+So you do not need to install anything on your own computer.
+
+18
+00:01:17,239 --> 00:01:23,060
+And every command we run is written in one file, called commands dot M D, in the same order.
+
+19
+00:01:23,080 --> 00:01:25,906
+So you can follow along, step by step.
+
+20
+00:01:25,926 --> 00:01:27,868
+Alright... let us begin.

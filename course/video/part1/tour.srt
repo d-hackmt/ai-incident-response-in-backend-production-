@@ -1,0 +1,443 @@
+1
+00:00:00,400 --> 00:00:01,340
+Part one.
+
+2
+00:00:01,360 --> 00:00:04,126
+System design, and the client's problem.
+
+3
+00:00:05,119 --> 00:00:07,044
+So... what is system design?
+
+4
+00:00:07,064 --> 00:00:09,105
+Let us start with something we all know.
+
+5
+00:00:09,125 --> 00:00:10,309
+A restaurant.
+
+6
+00:00:11,320 --> 00:00:12,420
+Guests come in.
+
+7
+00:00:12,440 --> 00:00:14,135
+A waiter takes the order.
+
+8
+00:00:14,155 --> 00:00:15,904
+A kitchen cooks the food.
+
+9
+00:00:15,924 --> 00:00:17,978
+A store room keeps the food.
+
+10
+00:00:17,998 --> 00:00:20,472
+And at the end, the bill takes the money.
+
+11
+00:00:21,480 --> 00:00:24,601
+Before you open a restaurant, you plan all of this.
+
+12
+00:00:24,621 --> 00:00:26,210
+Which parts do we need?
+
+13
+00:00:26,230 --> 00:00:27,985
+And how do they talk to each other?
+
+14
+00:00:29,000 --> 00:00:31,084
+And you also plan for bad days.
+
+15
+00:00:31,104 --> 00:00:33,238
+What happens if the kitchen breaks down?
+
+16
+00:00:33,258 --> 00:00:35,911
+What if ten times more guests come on a Sunday?
+
+17
+00:00:35,931 --> 00:00:39,847
+Planning all of this, before you build... that is system design.
+
+18
+00:00:39,867 --> 00:00:42,247
+And software is exactly the same.
+
+19
+00:00:43,279 --> 00:00:47,016
+In every system design, we ask the same six questions.
+
+20
+00:00:47,959 --> 00:00:50,496
+Parts... what pieces do we need.
+
+21
+00:00:50,516 --> 00:00:53,142
+Talking... how do the pieces connect.
+
+22
+00:00:53,162 --> 00:00:56,014
+Failure... what happens when one of them breaks.
+
+23
+00:00:56,034 --> 00:00:59,113
+Growth... what if our users grow ten times.
+
+24
+00:00:59,133 --> 00:01:01,972
+Cost... how do we pay only for what we use.
+
+25
+00:01:01,992 --> 00:01:05,669
+And Safety... how do we keep passwords and secrets safe.
+
+26
+00:01:05,689 --> 00:01:07,810
+Keep these six questions in mind.
+
+27
+00:01:07,830 --> 00:01:09,904
+We will answer every one of them today.
+
+28
+00:01:10,919 --> 00:01:12,914
+Now, let us meet our client.
+
+29
+00:01:13,879 --> 00:01:17,227
+Our client runs a small online shop called ChaiCart.
+
+30
+00:01:17,247 --> 00:01:20,911
+It sells hot chai and snacks, delivered in ten minutes.
+
+31
+00:01:20,931 --> 00:01:25,997
+The shop is already live on Google Cloud, and customers order all day long.
+
+32
+00:01:26,999 --> 00:01:29,499
+This is the real ChaiCart website.
+
+33
+00:01:30,479 --> 00:01:32,630
+At the top, a friendly welcome.
+
+34
+00:01:32,650 --> 00:01:35,669
+Hot chai and snacks, at your door in ten minutes.
+
+35
+00:01:36,679 --> 00:01:42,783
+Customers can pick a category... chai, snacks, sweets, and merchandise.
+
+36
+00:01:43,759 --> 00:01:49,225
+And every item has a picture, a short description, a price, and an Add button.
+
+37
+00:01:50,159 --> 00:01:52,616
+On the right side, there is the cart.
+
+38
+00:01:52,636 --> 00:01:56,945
+And below it, the latest orders from other customers, coming in live.
+
+39
+00:01:57,959 --> 00:01:59,472
+Let us be a customer.
+
+40
+00:01:59,492 --> 00:02:03,495
+We add two masala chai, a samosa, and a jalebi.
+
+41
+00:02:04,479 --> 00:02:10,806
+The cart counts everything for us, adds the delivery fee, and we can even write a note for the delivery person.
+
+42
+00:02:10,826 --> 00:02:12,874
+Extra hot, please.
+
+43
+00:02:13,879 --> 00:02:17,161
+We press Place order... and the order is placed!
+
+44
+00:02:17,181 --> 00:02:21,103
+The payment went through, and the order is saved in the database.
+
+45
+00:02:22,120 --> 00:02:24,270
+This is what a healthy day looks like.
+
+46
+00:02:24,290 --> 00:02:25,926
+Everything just works.
+
+47
+00:02:26,920 --> 00:02:30,453
+Behind the website, ChaiCart has only a few parts.
+
+48
+00:02:30,473 --> 00:02:31,657
+Let us look at them.
+
+49
+00:02:32,680 --> 00:02:34,711
+Customers open the website.
+
+50
+00:02:34,731 --> 00:02:39,112
+That is the shop API: it shows the pages, and does the thinking.
+
+51
+00:02:39,132 --> 00:02:42,882
+It reads the menu, and saves orders, in the database.
+
+52
+00:02:43,879 --> 00:02:47,865
+When you pay, the shop asks a separate payment service to take the money.
+
+53
+00:02:47,885 --> 00:02:51,768
+Just like a real shop uses a company like Razorpay, or Stripe.
+
+54
+00:02:52,759 --> 00:02:55,150
+Every part runs on Google Cloud.
+
+55
+00:02:55,170 --> 00:03:02,031
+And for our course, a small program pretends to be customers, so the shop is always busy, day and night.
+
+56
+00:03:03,039 --> 00:03:04,313
+Now... the problem.
+
+57
+00:03:04,333 --> 00:03:10,237
+Our client told us: sometimes the shop breaks, and it takes us a long time to understand why.
+
+58
+00:03:11,280 --> 00:03:13,444
+So let us see it with our own eyes.
+
+59
+00:03:13,464 --> 00:03:16,555
+We will break the shop, the way it really happens.
+
+60
+00:03:16,575 --> 00:03:17,925
+Not with a crash.
+
+61
+00:03:17,945 --> 00:03:20,704
+With one small, innocent looking change.
+
+62
+00:03:20,724 --> 00:03:24,335
+And remember... right now, there is no AI helper.
+
+63
+00:03:24,355 --> 00:03:25,472
+Just people.
+
+64
+00:03:26,479 --> 00:03:27,806
+Here is the change.
+
+65
+00:03:27,826 --> 00:03:32,447
+A developer updated the payment service, and its mode is now sandbox.
+
+66
+00:03:32,467 --> 00:03:34,508
+Sandbox means test mode.
+
+67
+00:03:34,528 --> 00:03:37,613
+It is meant for testing, not for real customers.
+
+68
+00:03:38,639 --> 00:03:40,099
+There was no error.
+
+69
+00:03:40,119 --> 00:03:42,812
+The deploy worked, and everything looks fine.
+
+70
+00:03:42,832 --> 00:03:46,794
+But in test mode, the payment service refuses every real card.
+
+71
+00:03:47,799 --> 00:03:50,362
+Now, look at it from the customer's side.
+
+72
+00:03:50,382 --> 00:03:53,694
+We fill our cart, and press Place order...
+
+73
+00:03:54,679 --> 00:03:56,538
+Look at the message at the bottom.
+
+74
+00:03:56,558 --> 00:03:57,748
+Payment failed.
+
+75
+00:03:57,768 --> 00:04:01,724
+The customer is not charged... but they cannot buy anything either.
+
+76
+00:04:01,744 --> 00:04:04,762
+And this is happening to every customer, right now.
+
+77
+00:04:05,799 --> 00:04:08,642
+So, how does the engineer find out what went wrong?
+
+78
+00:04:08,662 --> 00:04:10,856
+Today, they do it by hand.
+
+79
+00:04:11,879 --> 00:04:14,203
+First, they open a dashboard.
+
+80
+00:04:14,223 --> 00:04:17,129
+Yes... the chart shows errors going up.
+
+81
+00:04:17,149 --> 00:04:18,671
+So something is wrong.
+
+82
+00:04:18,691 --> 00:04:20,726
+But the chart does not say why.
+
+83
+00:04:21,720 --> 00:04:24,415
+Next, they look at the list of services.
+
+84
+00:04:24,435 --> 00:04:27,720
+There are five of them, and every one shows a green tick.
+
+85
+00:04:28,760 --> 00:04:30,245
+Everything looks healthy!
+
+86
+00:04:30,265 --> 00:04:31,854
+So which one is the problem?
+
+87
+00:04:31,874 --> 00:04:33,630
+The engineer has to guess.
+
+88
+00:04:34,640 --> 00:04:37,881
+Then, they read logs, one service at a time.
+
+89
+00:04:37,901 --> 00:04:41,032
+And finally, in the payment service, they find it.
+
+90
+00:04:41,052 --> 00:04:44,443
+Card declined... payments is in sandbox mode.
+
+91
+00:04:45,440 --> 00:04:48,388
+And to be sure, they look for recent changes.
+
+92
+00:04:48,408 --> 00:04:53,940
+Yes... there was a new version of payments, just a few minutes before the problem started.
+
+93
+00:04:54,960 --> 00:04:57,021
+So this is the manual hunt.
+
+94
+00:04:57,960 --> 00:04:59,179
+Dashboards.
+
+95
+00:04:59,199 --> 00:05:00,509
+Then services.
+
+96
+00:05:00,529 --> 00:05:01,719
+Then logs.
+
+97
+00:05:01,739 --> 00:05:02,956
+Then changes.
+
+98
+00:05:02,976 --> 00:05:07,165
+Four different places, and the engineer connects the dots in their own head.
+
+99
+00:05:08,160 --> 00:05:10,842
+It works... but it takes a long time.
+
+100
+00:05:10,862 --> 00:05:12,312
+Sometimes an hour.
+
+101
+00:05:13,320 --> 00:05:18,316
+And remember, this often happens at three in the morning, done by a sleepy human.
+
+102
+00:05:18,336 --> 00:05:22,073
+Meanwhile, every customer sees, payment declined.
+
+103
+00:05:23,080 --> 00:05:25,297
+So our client asked us for a helper.
+
+104
+00:05:25,317 --> 00:05:26,607
+Here is what they want.
+
+105
+00:05:27,640 --> 00:05:30,894
+Fast... find the cause in minutes, not hours.
+
+106
+00:05:30,914 --> 00:05:34,657
+Clear... explain it in plain words, and show the proof.
+
+107
+00:05:34,677 --> 00:05:39,325
+Safe... it must never change, or break, anything by itself.
+
+108
+00:05:39,345 --> 00:05:42,077
+Cheap... no big servers running all day.
+
+109
+00:05:42,097 --> 00:05:46,027
+And Private... it must never leak passwords, or secrets.
+
+110
+00:05:46,047 --> 00:05:47,955
+This is our requirement list.
+
+111
+00:05:47,975 --> 00:05:51,459
+In Part 2, we design a system that does all five.

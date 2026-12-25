@@ -1,0 +1,36 @@
+term-01.png  Every cloud journey starts with a project: a box that holds all our resources and the bill
+term-02.png  No billing, no cloud. We link a billing account so Google can charge for what we use.
+term-03.png  In Google Cloud every service is switched OFF until you enable its API. We switch on 18 of
+term-04.png  A surprise! Our first budget failed. Why? The billing account is in Indian Rupees, not dol
+term-05.png  Always set a budget alert. It emails you at 50%, 90% and 100% of 2,500 rupees.
+term-06.png  GPUs are rare and costly. A new project gets ZERO GPUs, so our first try to run the AI mod
+term-07.png  So we politely ask Google for 1 GPU in Mumbai. Real teams do this days before they need it
+term-08.png  Denied for Mumbai. Do other GPU types or regions get approved? Let's ask Google.
+term-09.png  Denied for Mumbai. Do other GPU types or regions get approved? Let's ask Google.
+term-10.png  Second try, now in Iowa where we got the GPU. Cloud Run starts a container with an NVIDIA 
+term-11.png  Is the GPU really working? The first call is slow (cold start), then answers come very fas
+term-12.png  Step 1: a private shelf for our images, and one robot account per service with only the pe
+term-13.png  Step 2: our own private network. The database, cache and AI model will live here with no p
+term-14.png  Step 4: Google builds all five images in the cloud, at the same time. No Docker on our lap
+term-15.png  Same question twice. The first answer waits ~8 s while Google wakes the GPU machine (cold 
+term-16.png  Step 5: ChaiCart goes live. payments is private, shop-api is public, and the database pass
+term-17.png  3 pretend customers start shopping. A Cloud Run Job runs, does its work, then stops.
+term-18.png  Step 3: where data lives. A Postgres database with NO public address, a fast Valkey cache,
+term-19.png  Rebuild only what changed: Bifrost now talks to Gemini instead of our own GPU model.
+term-20.png  Step 6: the AI side goes live: Bifrost gateway to Gemini with a trace helper, the read-onl
+term-21.png  Step 6 again: Bifrost now sends only private traffic through our network, so it can reach 
+term-22.png  A real bug: the shop went quiet, the AI got 'no logs' and kept asking again and again. Fix
+term-23.png  Step 6 again: Bifrost now sends only private traffic through our network, so it can reach 
+term-24.png  Step 7: eyes and ears. Log-based metrics, a dashboard, a Pub/Sub mailbox for alerts, and t
+term-25.png  Step 7 (part 2): connect alerts to the AI. A notification channel posts alerts into the Pu
+term-26.png  INCIDENT 1: a developer deploys payments in sandbox mode by mistake. Real cards are now re
+term-27.png  The AI found it alone in under 5 minutes: payments is in sandbox mode. The engineer applie
+term-28.png  INCIDENT 2: someone turns on DEBUG logging in production. Now the database password is pri
+term-29.png  A 'customer' hides instructions for the AI inside a delivery note. The shop saves it in it
+term-30.png  CI/CD: Cloud Build tests, builds and deploys a CANDIDATE that gets 0% of users. The AI exa
+term-31.png  CI/CD: Cloud Build tests, builds and deploys a CANDIDATE that gets 0% of users. The AI exa
+term-32.png  CI/CD run 2: the slim gcloud image had no pip, so we install uv with its one-line installe
+term-33.png  CI/CD run 3: uv now brings its own Python, so nothing needs compiling.
+term-34.png  What Gemini actually received from service_logs, after the guardrails ran
+term-35.png  Without AI: the engineer digs through logs by hand, one service at a time, guessing where 
+term-36.png  Without AI: which service changed? The engineer lists every revision by hand.

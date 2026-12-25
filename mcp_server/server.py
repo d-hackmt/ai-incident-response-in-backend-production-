@@ -9,10 +9,10 @@ All tools only READ. The AI can look, but it can never change anything.
 """
 
 import os
-from datetime import UTC, datetime, timedelta
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+from requests import HTTPError
 
 from mcp_server.gcp import PROJECT, REGION, get, post
 
@@ -29,16 +29,19 @@ mcp = FastMCP(
 
 @mcp.tool()
 def query_metrics(promql: str) -> str:
-    """Run a PromQL query on Cloud Monitoring. Cloud Run metrics lag 1-3 minutes. Useful queries:
-    - 5xx rate per service: sum by (service_name) (rate(run_googleapis_com:request_count{response_code_class="5xx"}[5m]))
-    - all requests per service: sum by (service_name) (rate(run_googleapis_com:request_count[5m]))
-    - p95 latency ms: histogram_quantile(0.95, sum by (le, service_name) (rate(run_googleapis_com:request_latencies_bucket[5m])))
-    - instances: sum by (service_name) (run_googleapis_com:container_instance_count)
+    """Run a PromQL query on Cloud Monitoring. Cloud Run metrics arrive 1-3 minutes late.
+    Always keep monitored_resource="cloud_run_revision" in the query. Useful queries:
+    - 5xx per second, per service: sum by (service_name) (rate(run_googleapis_com:request_count{monitored_resource="cloud_run_revision",response_code_class="5xx"}[5m]))
+    - all requests per second:     sum by (service_name) (rate(run_googleapis_com:request_count{monitored_resource="cloud_run_revision"}[5m]))
+    - p95 latency in ms:           histogram_quantile(0.95, sum by (le, service_name) (rate(run_googleapis_com:request_latencies_bucket{monitored_resource="cloud_run_revision"}[5m])))
     """
     url = f"https://monitoring.googleapis.com/v1/projects/{PROJECT}/location/global/prometheus/api/v1/query"
-    rows = get(url, query=promql)["data"]["result"]
+    try:
+        rows = get(url, query=promql)["data"]["result"]
+    except HTTPError as exc:  # tell the AI what was wrong, so it can fix its query
+        return f"query failed: {exc.response.text[:300]}"
     lines = [f"{r['metric']} = {float(r['value'][1]):.3f}" for r in rows]
-    return "\n".join(lines)[:MAX_CHARS] or "no data"
+    return "\n".join(lines)[:MAX_CHARS] or "no data (zero, or metrics not arrived yet)"
 
 
 @mcp.tool()
@@ -72,12 +75,11 @@ def recent_deploys(service: str) -> str:
 
 
 @mcp.tool()
-def service_logs(service: str, minutes: int = 15) -> str:
-    """The latest log lines (newest last) of one service: shop-api or payments."""
-    since = (datetime.now(UTC) - timedelta(minutes=min(minutes, 60))).isoformat()
+def service_logs(service: str) -> str:
+    """The latest 40 log lines (with times, newest last) of one service: shop-api or payments."""
     log_filter = (
         f'resource.type="cloud_run_revision" AND resource.labels.service_name="{service}"'
-        f' AND timestamp>="{since}" AND NOT httpRequest:*'
+        " AND NOT httpRequest:*"
     )
     body = {
         "resourceNames": [f"projects/{PROJECT}"],
@@ -87,11 +89,11 @@ def service_logs(service: str, minutes: int = 15) -> str:
     }
     entries = post("https://logging.googleapis.com/v2/entries:list", body).get("entries", [])
     lines = [
-        f"{e['timestamp'][11:19]} {e.get('severity', 'DEFAULT')} "
+        f"{e['timestamp'][5:19].replace('T', ' ')} {e.get('severity', 'DEFAULT')} "
         f"{e.get('textPayload') or e.get('jsonPayload', {}).get('message', '')}".rstrip()
         for e in reversed(entries)
     ]
-    return "\n".join(lines)[-MAX_CHARS:] or "no logs"
+    return "\n".join(lines)[-MAX_CHARS:] or f"service '{service}' has no logs at all"
 
 
 if __name__ == "__main__":

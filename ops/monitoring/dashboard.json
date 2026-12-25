@@ -12,13 +12,13 @@
         "xyChart": { "dataSets": [{ "plotType": "STACKED_BAR", "timeSeriesQuery": { "prometheusQuery": "sum by (service_name) (run_googleapis_com:container_instance_count{monitored_resource=\"cloud_run_revision\"})" } }] } } },
       { "xPos": 0, "yPos": 20, "width": 48, "height": 4, "widget": { "text": { "content": "## 🤖 On-Call AI — the agent watching the shop", "format": "MARKDOWN" } } },
       { "xPos": 0, "yPos": 24, "width": 12, "height": 16, "widget": { "title": "Investigations (by result)",
-        "xyChart": { "dataSets": [{ "plotType": "STACKED_BAR", "timeSeriesQuery": { "prometheusQuery": "sum by (outcome) (increase(logging_googleapis_com:user_agent_investigations[10m]))" } }] } } },
+        "xyChart": { "dataSets": [{ "plotType": "STACKED_BAR", "timeSeriesQuery": { "prometheusQuery": "sum by (outcome) (increase(logging_googleapis_com:user_agent_investigations{monitored_resource=\"cloud_run_revision\"}[10m]))" } }] } } },
       { "xPos": 12, "yPos": 24, "width": 12, "height": 16, "widget": { "title": "Tools the AI used",
-        "xyChart": { "dataSets": [{ "plotType": "STACKED_BAR", "timeSeriesQuery": { "prometheusQuery": "sum by (tool) (increase(logging_googleapis_com:user_agent_tool_calls[10m]))" } }] } } },
+        "xyChart": { "dataSets": [{ "plotType": "STACKED_BAR", "timeSeriesQuery": { "prometheusQuery": "sum by (tool) (increase(logging_googleapis_com:user_agent_tool_calls{monitored_resource=\"cloud_run_revision\"}[10m]))" } }] } } },
       { "xPos": 24, "yPos": 24, "width": 12, "height": 16, "widget": { "title": "Guardrail hits (by kind)",
-        "xyChart": { "dataSets": [{ "plotType": "STACKED_BAR", "timeSeriesQuery": { "prometheusQuery": "sum by (kind) (increase(logging_googleapis_com:user_agent_guardrail_hits[10m]))" } }] } } },
-      { "xPos": 36, "yPos": 24, "width": 12, "height": 16, "widget": { "title": "GPU in use (AI model)",
-        "xyChart": { "dataSets": [{ "plotType": "LINE", "timeSeriesQuery": { "prometheusQuery": "max(run_googleapis_com:container_gpu_utilizations_sum{service_name=\"ollama\"})" } }] } } }
+        "xyChart": { "dataSets": [{ "plotType": "STACKED_BAR", "timeSeriesQuery": { "prometheusQuery": "sum by (kind) (increase(logging_googleapis_com:user_agent_guardrail_hits{monitored_resource=\"cloud_run_revision\"}[10m]))" } }] } } },
+      { "xPos": 36, "yPos": 24, "width": 12, "height": 16, "widget": { "title": "Gemini calls per minute (Vertex AI)",
+        "xyChart": { "dataSets": [{ "plotType": "LINE", "timeSeriesQuery": { "prometheusQuery": "sum(rate(aiplatform_googleapis_com:publisher_online_serving_model_invocation_count[5m])) * 60" } }] } } }
     ]
   }
 }

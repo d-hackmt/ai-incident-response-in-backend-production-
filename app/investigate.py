@@ -9,6 +9,8 @@ from app.metrics import record
 
 log = logging.getLogger("agent")
 BLOCKED = "Blocked by input guardrail"
+# Safety limit: an AI stuck in a loop stops here, instead of running (and billing) forever.
+MAX_STEPS = 30  # each tool call = 3 steps (think, run tool, guardrail), so ~9 tool calls
 
 
 def event(kind: str, **data) -> str:
@@ -20,7 +22,9 @@ async def stream_investigation(agent, question: str) -> AsyncIterator[str]:
     start, outcome = time.perf_counter(), "answered"
     try:
         async for update in agent.astream(
-            {"messages": [("user", question)]}, stream_mode="updates"
+            {"messages": [("user", question)]},
+            {"recursion_limit": MAX_STEPS},
+            stream_mode="updates",
         ):
             for node, change in update.items():
                 for msg in (change or {}).get("messages", []):

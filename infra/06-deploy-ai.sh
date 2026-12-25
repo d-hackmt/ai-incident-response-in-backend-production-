@@ -16,8 +16,10 @@ url() { gcloud run services describe "$1" --region="$REGION" --format='value(sta
 DB_IP=$(gcloud sql instances describe chaicart-db --format='value(ipAddresses[0].ipAddress)')
 CACHE_IP=$(gcloud memorystore instances describe aioncall-cache --location="$REGION" \
   --format='value(endpoints[0].connections[0].pscAutoConnection.ipAddress)')
+# private-ranges-only: database + cache go through our private network,
+# everything else (Gemini, Bifrost's price list) goes straight to the internet.
 gcloud run deploy bifrost --region="$REGION" --service-account="$(SA bifrost)" \
-  $PRIVATE_ROADS --ingress=all --allow-unauthenticated \
+  --network=aioncall-vpc --subnet=aioncall-subnet --vpc-egress=private-ranges-only --ingress=all --allow-unauthenticated \
   --min-instances=0 --max-instances=2 --timeout=600 \
   --container=bifrost --image="$IMG/bifrost:latest" --port=8080 --cpu=1 --memory=1Gi \
   --set-env-vars=BIFROST_ADMIN_USER=admin,PROJECT_ID="$PROJECT_ID",DB_HOST="$DB_IP",REDIS_ADDR="$CACHE_IP:6379" \

@@ -25,16 +25,18 @@ TOKEN=$(gcloud secrets versions access latest --secret=pubsub-push-token)
 gcloud pubsub subscriptions create incidents-to-agent --topic=incidents \
   --push-endpoint="$AGENT_URL/api/pubsub/alerts?token=$TOKEN" --ack-deadline=60
 
-# Cloud Monitoring's own robot needs permission to post into our mailbox
-gcloud pubsub topics add-iam-policy-binding incidents \
-  --member="serviceAccount:service-$PROJECT_NUMBER@gcp-sa-monitoring-notification.iam.gserviceaccount.com" \
-  --role=roles/pubsub.publisher
-
 # 4. A notification channel = "send alerts to the incidents mailbox"
 CHANNEL=$(curl -s -X POST -H "$AUTH" -H "Content-Type: application/json" "$API/notificationChannels" \
   -d "{\"type\":\"pubsub\",\"displayName\":\"AI on-call agent\",\"labels\":{\"topic\":\"projects/$PROJECT_ID/topics/incidents\"}}" \
   | python -c "import json,sys; print(json.load(sys.stdin)['name'])")
 echo "channel: $CHANNEL"
+
+# Now Cloud Monitoring's own robot exists (creating the channel made it).
+# It needs permission to post into our mailbox.
+gcloud pubsub topics add-iam-policy-binding incidents \
+  --member="serviceAccount:service-$PROJECT_NUMBER@gcp-sa-monitoring-notification.iam.gserviceaccount.com" \
+  --role=roles/pubsub.publisher
+
 
 # 5. The alert rules, each wired to the AI agent's mailbox
 for f in ops/monitoring/alert-*.json; do
